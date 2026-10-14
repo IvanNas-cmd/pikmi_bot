@@ -71,11 +71,27 @@ async def main():
         except Exception as e:
             logger.warning(f"Не удалось запустить healthcheck сервер: {e}")
 
+    # If running on Render, disable polling because the user switched to Docker
+    if os.environ.get("RENDER") and os.environ.get("RUN_ON_RENDER") != "true":
+        logger.info(
+            "Обнаружено окружение Render. Бот переведён на локальный Docker. "
+            "Поллинг Telegram на Render отключён во избежание TelegramConflictError."
+        )
+        try:
+            while True:
+                await asyncio.sleep(3600)
+        finally:
+            if runner:
+                await runner.cleanup()
+            await bot.session.close()
+        return
+
     logger.info("Настройка команд меню бота...")
     try:
         await bot.set_my_commands([
             BotCommand(command="start", description="Запустить бота / Проверить свой цвет"),
             BotCommand(command="color", description="Узнать свой цвет аутфита"),
+            BotCommand(command="info", description="Инфо о коттедже и заезде"),
             BotCommand(command="stats", description="Статистика по цветам"),
             BotCommand(command="help", description="Справка по боту"),
         ])

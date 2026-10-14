@@ -71,6 +71,52 @@ def get_cancel_keyboard() -> InlineKeyboardMarkup:
     )
 
 
+def get_info_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="📍 Яндекс.Карты (скоро ⏳)", callback_data="info_soon_maps"),
+                InlineKeyboardButton(text="⏰ Тайминг (скоро ⏳)", callback_data="info_soon_timing"),
+            ],
+            [
+                InlineKeyboardButton(text="🔄 Обновить инфо", callback_data="refresh_info"),
+            ],
+        ]
+    )
+
+
+def get_registered_user_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🏡 Инфо-гид по коттеджу", callback_data="cottage_info")],
+        ]
+    )
+
+
+INFO_TEXT = (
+    "🏡 **Гид по нашему ПИкми коттеджу** ✨\n\n"
+    "📍 **Точный адрес и локация:**\n"
+    "⏳ _Информация появится позже._\n"
+    "Точные координаты и ссылка на Яндекс.Карты / 2GIS будут опубликованы организаторами ближе к дате поездки.\n\n"
+    "⏰ **Тайминг заезда и мероприятий:**\n"
+    "⏳ _Информация появится позже._\n"
+    "Точное время сбора, заселения, шашлыков и выезда организаторы сообщат перед выездом.\n\n"
+    "🎒 **Чек-лист: что точно взять с собой:**\n"
+    "• 🪪 **Паспорт** (обязательно для заселения!)\n"
+    "• 🎨 **Твой аутфит** под выпавший цвет для легит-чека\n"
+    "• 🩱 **Плавки / купальник** (для бани и водных процедур)\n"
+    "• 🩴 **Тапочки** для дома и бани\n"
+    "• 🧦 **Сменные носки** и тёплая/удобная домашняя одежда\n"
+    "• 🔋 **Зарядку для телефона** и Powerbank\n"
+    "• 💊 **Личную аптечку** (пластыри, специфические лекарства)\n"
+    "• 🦷 Зубную щётку и средства гигиены\n"
+    "• ✨ Отличное настроение и настрой на незабываемый отдых!\n\n"
+    "📜 **Правила дома:**\n"
+    "⏳ _Информация появится позже (зоны для курения, тихая зона отдыха, правила пользования баней и распределение комнат)._\n\n"
+    "📢 _Следи за обновлениями — как только появятся детали, организаторы пришлют уведомление прямо в этот чат!_"
+)
+
+
 @router.message(CommandStart())
 async def start_handler(message: Message, state: FSMContext) -> None:
     await state.clear()
@@ -85,6 +131,7 @@ async def start_handler(message: Message, state: FSMContext) -> None:
             f"📱 Твой Telegram: {user['username']}\n\n"
             "⚠️ Напоминаем: цвет выбирается **только один раз** и изменению не подлежит.\n"
             "Готовь бомбический образ! ✨",
+            reply_markup=get_registered_user_keyboard(),
             parse_mode="Markdown",
         )
         return
@@ -138,6 +185,7 @@ async def start_reg_callback(callback: CallbackQuery, state: FSMContext) -> None
             await callback.message.edit_text(
                 f"Ты уже выбрал(а) свой цвет для коттеджа: **{user['color']}**! 🎨\n\n"
                 "⚠️ Менять цвет нельзя. Готовь образ! ✨",
+                reply_markup=get_registered_user_keyboard(),
                 parse_mode="Markdown",
             )
         return
@@ -163,6 +211,7 @@ async def color_command_handler(message: Message, state: FSMContext) -> None:
             f"👤 ФИО: {user['full_name']}\n"
             f"📱 Telegram: {user['username']}\n\n"
             "⚠️ Менять цвет нельзя. Готовь образ! ✨",
+            reply_markup=get_registered_user_keyboard(),
             parse_mode="Markdown",
         )
         return
@@ -346,9 +395,9 @@ async def finalize_registration(
         )
         if message:
             if is_callback:
-                await message.edit_text(text, parse_mode="Markdown")
+                await message.edit_text(text, reply_markup=get_registered_user_keyboard(), parse_mode="Markdown")
             else:
-                await message.answer(text, parse_mode="Markdown")
+                await message.answer(text, reply_markup=get_registered_user_keyboard(), parse_mode="Markdown")
         return
 
     # Feature 2: Smart Color Balancing (pick from least occupied colors)
@@ -373,9 +422,9 @@ async def finalize_registration(
         )
         if message:
             if is_callback:
-                await message.edit_text(text, parse_mode="Markdown")
+                await message.edit_text(text, reply_markup=get_registered_user_keyboard(), parse_mode="Markdown")
             else:
-                await message.answer(text, parse_mode="Markdown")
+                await message.answer(text, reply_markup=get_registered_user_keyboard(), parse_mode="Markdown")
         return
 
     # Asynchronously push to Google Sheets in background
@@ -400,11 +449,11 @@ async def finalize_registration(
     if message:
         if is_callback:
             try:
-                await message.edit_text(response_text, parse_mode="Markdown")
+                await message.edit_text(response_text, reply_markup=get_registered_user_keyboard(), parse_mode="Markdown")
             except Exception:
-                await message.answer(response_text, parse_mode="Markdown")
+                await message.answer(response_text, reply_markup=get_registered_user_keyboard(), parse_mode="Markdown")
         else:
-            await message.answer(response_text, parse_mode="Markdown")
+            await message.answer(response_text, reply_markup=get_registered_user_keyboard(), parse_mode="Markdown")
 
 
 @router.message(Command("stats"))
@@ -460,6 +509,7 @@ async def help_handler(message: Message) -> None:
         "ℹ️ **Доступные команды:**\n\n"
         "/start — Приветствие и регистрация\n"
         "/color — Узнать свой цвет (или зарегистрироваться)\n"
+        "/info — Инфо-гид по коттеджу (адрес, правила, тайминг)\n"
         "/stats — Статистика распределения по цветам\n"
         "/cancel — Отменить текущую регистрацию\n"
         "/help — Справка по боту\n\n"
@@ -468,6 +518,48 @@ async def help_handler(message: Message) -> None:
     )
 
 
+@router.message(Command("info", "location", "cottage", "guide"))
+async def info_command_handler(message: Message) -> None:
+    await message.answer(
+        INFO_TEXT,
+        reply_markup=get_info_keyboard(),
+        parse_mode="Markdown",
+        disable_web_page_preview=True,
+    )
+
+
+@router.callback_query(F.data == "cottage_info")
+async def cottage_info_callback(callback: CallbackQuery) -> None:
+    await callback.answer()
+    if callback.message:
+        await callback.message.answer(
+            INFO_TEXT,
+            reply_markup=get_info_keyboard(),
+            parse_mode="Markdown",
+            disable_web_page_preview=True,
+        )
+
+
+@router.callback_query(F.data == "refresh_info")
+async def refresh_info_callback(callback: CallbackQuery) -> None:
+    await callback.answer("Информация актуальна на данный момент! ⏳", show_alert=True)
+
+
+@router.callback_query(F.data == "info_soon_maps")
+async def info_soon_maps_callback(callback: CallbackQuery) -> None:
+    await callback.answer("📍 Точные координаты для Яндекс.Карт появятся позже!", show_alert=True)
+
+
+@router.callback_query(F.data == "info_soon_timing")
+async def info_soon_timing_callback(callback: CallbackQuery) -> None:
+    await callback.answer("⏰ Точный тайминг заезда и шашлыка появится ближе к дате!", show_alert=True)
+
+
 @router.message(F.text.casefold().in_(["цвет", "мой цвет", "рулетка"]))
 async def text_trigger_handler(message: Message, state: FSMContext) -> None:
     await color_command_handler(message, state)
+
+
+@router.message(F.text.casefold().in_(["инфо", "информация", "локация", "где", "коттедж", "адрес", "тайминг", "правила"]))
+async def text_info_trigger_handler(message: Message) -> None:
+    await info_command_handler(message)

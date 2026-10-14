@@ -22,6 +22,8 @@ __pycache__/
 # SQLite databases
 *.sqlite3
 *.db
+*.db-shm
+*.db-wal
 
 # Logs and process IDs
 *.log
