@@ -18,6 +18,8 @@ from app.database import init_db
 from app.handlers.admin import admin_router
 from app.handlers.user import router
 
+from app.middlewares.throttling import AntiFloodMiddleware
+
 # Setup logging
 logging.basicConfig(
     level=logging.INFO,
@@ -27,6 +29,10 @@ logger = logging.getLogger(__name__)
 
 bot = Bot(token=config.bot_token)
 dp = Dispatcher()
+
+# Register anti-flood middleware to protect from click spam
+dp.message.middleware(AntiFloodMiddleware(limit=0.7))
+dp.callback_query.middleware(AntiFloodMiddleware(limit=0.7))
 
 # Register routers: admin commands take precedence
 dp.include_router(admin_router)

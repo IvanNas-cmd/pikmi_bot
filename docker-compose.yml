@@ -1,0 +1,10 @@
+services:
+  pikmi_bot:
+    build: .
+    container_name: pikmi_bot
+    restart: always
+    env_file:
+      - .env
+    volumes:
+      - ./pikmi_bot.db:/app/pikmi_bot.db
+

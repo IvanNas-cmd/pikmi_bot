@@ -35,12 +35,30 @@ COLORS = [
 class Registration(StatesGroup):
     waiting_for_full_name = State()
     waiting_for_username = State()
+    waiting_for_confirmation = State()
 
 
 def get_start_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="Крутить рулетку цветов 🎲", callback_data="start_reg")]
+        ]
+    )
+
+
+def get_confirmation_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="Да, всё верно! Крутить рулетку 🎲",
+                    callback_data="confirm_registration",
+                )
+            ],
+            [
+                InlineKeyboardButton(text="Исправить ✏️", callback_data="edit_registration"),
+                InlineKeyboardButton(text="Отмена ❌", callback_data="cancel_reg"),
+            ],
         ]
     )
 
@@ -212,12 +230,12 @@ async def process_current_username_callback(callback: CallbackQuery, state: FSMC
     full_name = data.get("full_name", "Гость")
     username = f"@{tg_username}"
 
-    await state.clear()
-    await finalize_registration(
-        user_id=callback.from_user.id,
+    await state.update_data(username=username)
+    await show_confirmation_screen(
+        message=callback.message,
         full_name=full_name,
         username=username,
-        message=callback.message,
+        state=state,
         is_callback=True,
     )
 
@@ -247,13 +265,68 @@ async def process_username_message(message: Message, state: FSMContext) -> None:
     full_name = data.get("full_name", "Гость")
     username = text
 
-    await state.clear()
-    await finalize_registration(
-        user_id=message.from_user.id,
+    await state.update_data(username=username)
+    await show_confirmation_screen(
+        message=message,
         full_name=full_name,
         username=username,
-        message=message,
+        state=state,
         is_callback=False,
+    )
+
+
+async def show_confirmation_screen(
+    message: Message | None,
+    full_name: str,
+    username: str,
+    state: FSMContext,
+    is_callback: bool = False,
+) -> None:
+    await state.set_state(Registration.waiting_for_confirmation)
+    text = (
+        "📋 **Проверь свои данные перед выбором цвета:**\n\n"
+        f"👤 **ФИО:** {full_name}\n"
+        f"📱 **Telegram:** {username}\n\n"
+        "⚠️ **Важно:** после подтверждения цвет будет выбран и **закреплён навсегда** без возможности перевыбора!\n\n"
+        "Всё указано верно?"
+    )
+    if message:
+        if is_callback:
+            try:
+                await message.edit_text(text, reply_markup=get_confirmation_keyboard(), parse_mode="Markdown")
+            except Exception:
+                await message.answer(text, reply_markup=get_confirmation_keyboard(), parse_mode="Markdown")
+        else:
+            await message.answer(text, reply_markup=get_confirmation_keyboard(), parse_mode="Markdown")
+
+
+@router.callback_query(Registration.waiting_for_confirmation, F.data == "edit_registration")
+async def edit_registration_callback(callback: CallbackQuery, state: FSMContext) -> None:
+    await callback.answer()
+    await state.set_state(Registration.waiting_for_full_name)
+    text = (
+        "🔄 Давай исправим данные!\n\n"
+        "📝 **Шаг 1 из 2**\n\n"
+        "Напиши своё **ФИО** (Фамилию и Имя) заново:"
+    )
+    if callback.message:
+        await callback.message.edit_text(text, reply_markup=get_cancel_keyboard(), parse_mode="Markdown")
+
+
+@router.callback_query(Registration.waiting_for_confirmation, F.data == "confirm_registration")
+async def confirm_registration_callback(callback: CallbackQuery, state: FSMContext) -> None:
+    await callback.answer()
+    data = await state.get_data()
+    full_name = data.get("full_name", "Гость")
+    username = data.get("username", f"@{callback.from_user.username}" if callback.from_user.username else "Гость")
+
+    await state.clear()
+    await finalize_registration(
+        user_id=callback.from_user.id,
+        full_name=full_name,
+        username=username,
+        message=callback.message,
+        is_callback=True,
     )
 
 
@@ -278,8 +351,9 @@ async def finalize_registration(
                 await message.answer(text, parse_mode="Markdown")
         return
 
-    # Choose color randomly
-    chosen_color = random.choice(COLORS)
+    # Feature 2: Smart Color Balancing (pick from least occupied colors)
+    least_used_colors = await database.get_least_used_colors(COLORS)
+    chosen_color = random.choice(least_used_colors)
 
     # Save to SQLite
     success = await database.add_user(

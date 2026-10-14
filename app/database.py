@@ -159,3 +159,22 @@ async def get_stats() -> Dict[str, Any]:
             "total": total_count,
             "colors": {color: count for color, count in color_counts},
         }
+
+
+async def get_least_used_colors(available_colors: List[str]) -> List[str]:
+    """
+    Finds colors that currently have the minimum number of participants assigned.
+    Used for smart balanced random selection.
+    """
+    async with aiosqlite.connect(DB_PATH) as db:
+        counts = {color: 0 for color in available_colors}
+        async with db.execute("SELECT color, COUNT(*) FROM users GROUP BY color") as cursor:
+            rows = await cursor.fetchall()
+            for color, count in rows:
+                if color in counts:
+                    counts[color] = count
+
+        min_count = min(counts.values()) if counts else 0
+        least_used = [color for color, count in counts.items() if count == min_count]
+        return least_used
+
