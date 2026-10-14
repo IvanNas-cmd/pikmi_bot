@@ -46,12 +46,12 @@ def get_admin_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(text="📊 Статистика", callback_data="admin_stats"),
-                InlineKeyboardButton(text="👥 Список гостей", callback_data="admin_users"),
+                InlineKeyboardButton(text="Статистика", callback_data="admin_stats"),
+                InlineKeyboardButton(text="Список гостей", callback_data="admin_users"),
             ],
             [
-                InlineKeyboardButton(text="🎛 DJ-пульт", callback_data="dj_panel"),
-                InlineKeyboardButton(text="📁 Скачать CSV", callback_data="admin_export"),
+                InlineKeyboardButton(text="DJ-пульт", callback_data="dj_panel"),
+                InlineKeyboardButton(text="Экспорт CSV", callback_data="admin_export"),
             ],
         ]
     )
@@ -62,8 +62,8 @@ async def myid_handler(message: Message) -> None:
     """Shows the user's Telegram numeric ID and username."""
     username_str = f"@{message.from_user.username}" if message.from_user.username else "нет"
     await message.answer(
-        f"🆔 Твой Telegram ID: `{message.from_user.id}`\n"
-        f"📱 Юзернейм: {username_str}",
+        f"Твой Telegram ID: `{message.from_user.id}`\n"
+        f"Юзернейм: {username_str}",
         parse_mode="Markdown",
     )
 
@@ -71,18 +71,18 @@ async def myid_handler(message: Message) -> None:
 @admin_router.message(Command("admin"))
 async def admin_panel_handler(message: Message) -> None:
     if not is_admin(message.from_user):
-        await message.answer("⛔️ Эта команда доступна только администратору бота.")
+        await message.answer("Команда доступна только администраторам.")
         return
 
     text = (
-        "👑 **Панель управления коттеджем**\n\n"
-        "Здесь ты можешь отслеживать регистрацию и управлять участниками:\n\n"
+        "**Панель управления**\n\n"
+        "Отслеживание регистрации и управление участниками:\n\n"
         "• `/stats` — общая статистика и распределение по цветам\n"
         "• `/export` — скачать `.csv` файл для Excel\n"
-        "• `/users` — посмотреть список всех участников\n"
-        "• `/reset @username` — сбросить выбор участника (чтобы он перепрошёл регистрацию)\n"
-        "• `/setcolor @username <цвет>` — изменить цвет участника вручную\n"
-        "• `/broadcast <текст>` — отправить рассылку всем зарегистрированным гостям\n"
+        "• `/users` — список всех участников\n"
+        "• `/reset @username` — сбросить выбор участника\n"
+        "• `/setcolor @username <цвет>` — изменить цвет вручную\n"
+        "• `/broadcast <текст>` — отправить рассылку всем участникам\n"
     )
     await message.answer(text, reply_markup=get_admin_keyboard(), parse_mode="Markdown")
 
@@ -101,7 +101,7 @@ async def callback_admin_stats(callback: CallbackQuery) -> None:
         await callback.message.answer("Пока никто не зарегистрировался на коттедж.")
         return
 
-    lines = [f"📊 **Статистика участников:**\nВсего зарегистрировано: **{total}** чел.\n"]
+    lines = [f"**Статистика участников:**\nВсего зарегистрировано: **{total}** чел.\n"]
     for color, count in stats["colors"].items():
         lines.append(f"• {color}: **{count}** чел.")
 
@@ -120,7 +120,7 @@ async def callback_admin_users(callback: CallbackQuery) -> None:
         await callback.message.answer("Список гостей пуст.")
         return
 
-    lines = [f"👥 **Список участников ({len(users)} чел.):**\n"]
+    lines = [f"**Список участников ({len(users)} чел.):**\n"]
     for idx, u in enumerate(users, start=1):
         lines.append(f"{idx}. {u['full_name']} ({u['username']}) ➔ {u['color']}")
 
@@ -136,7 +136,7 @@ async def callback_admin_users(callback: CallbackQuery) -> None:
 @admin_router.message(Command("users"))
 async def users_command_handler(message: Message) -> None:
     if not is_admin(message.from_user):
-        await message.answer("⛔️ Эта команда доступна только администратору.")
+        await message.answer("Команда доступна только администраторам.")
         return
 
     users = await database.get_all_users()
@@ -144,7 +144,7 @@ async def users_command_handler(message: Message) -> None:
         await message.answer("Список гостей пуст.")
         return
 
-    lines = [f"👥 **Список участников ({len(users)} чел.):**\n"]
+    lines = [f"**Список участников ({len(users)} чел.):**\n"]
     for idx, u in enumerate(users, start=1):
         lines.append(f"{idx}. {u['full_name']} ({u['username']}) ➔ {u['color']}")
 
@@ -180,7 +180,7 @@ async def callback_admin_export(callback: CallbackQuery) -> None:
 
     await callback.message.answer_document(
         document=document,
-        caption=f"📁 Список участников коттеджа (всего: {len(users)} чел.)",
+        caption=f"Список участников коттеджа (всего: {len(users)} чел.)",
     )
 
 
@@ -188,7 +188,7 @@ async def callback_admin_export(callback: CallbackQuery) -> None:
 async def reset_user_handler(message: Message) -> None:
     """Allows admin to reset a user's selection so they can choose again."""
     if not is_admin(message.from_user):
-        await message.answer("⛔️ Эта команда доступна только администратору.")
+        await message.answer("Команда доступна только администраторам.")
         return
 
     parts = message.text.split(maxsplit=1)
@@ -200,20 +200,20 @@ async def reset_user_handler(message: Message) -> None:
     deleted = await database.delete_user(target)
     if deleted:
         await message.answer(
-            f"✅ Участник **{deleted['full_name']}** ({deleted['username']}, ID: `{deleted['user_id']}`) удалён из базы.\n"
+            f"Участник **{deleted['full_name']}** ({deleted['username']}, ID: `{deleted['user_id']}`) удалён из базы.\n"
             f"Старый цвет: {deleted['color']}.\n"
-            f"Теперь этот человек может заново пройти регистрацию и выбрать цвет!",
+            f"Теперь пользователь может заново пройти регистрацию.",
             parse_mode="Markdown",
         )
     else:
-        await message.answer(f"❌ Участник `{target}` не найден в базе данных.", parse_mode="Markdown")
+        await message.answer(f"Участник `{target}` не найден в базе данных.", parse_mode="Markdown")
 
 
 @admin_router.message(Command("setcolor"))
 async def setcolor_handler(message: Message) -> None:
     """Allows admin to change a user's color manually."""
     if not is_admin(message.from_user):
-        await message.answer("⛔️ Эта команда доступна только администратору.")
+        await message.answer("Команда доступна только администраторам.")
         return
 
     parts = message.text.split(maxsplit=2)
@@ -227,18 +227,18 @@ async def setcolor_handler(message: Message) -> None:
     updated = await database.set_user_color(target, new_color)
     if updated:
         await message.answer(
-            f"✅ Цвет участника **{updated['full_name']}** ({updated['username']}) изменён на: **{new_color}**!",
+            f"Цвет участника **{updated['full_name']}** ({updated['username']}) изменён на: **{new_color}**",
             parse_mode="Markdown",
         )
     else:
-        await message.answer(f"❌ Участник `{target}` не найден в базе данных.", parse_mode="Markdown")
+        await message.answer(f"Участник `{target}` не найден в базе данных.", parse_mode="Markdown")
 
 
 @admin_router.message(Command("broadcast"))
 async def broadcast_handler(message: Message) -> None:
     """Broadcasts a message to all registered users."""
     if not is_admin(message.from_user):
-        await message.answer("⛔️ Эта команда доступна только администратору.")
+        await message.answer("Команда доступна только администраторам.")
         return
 
     parts = message.text.split(maxsplit=1)
@@ -252,7 +252,7 @@ async def broadcast_handler(message: Message) -> None:
         await message.answer("Нет зарегистрированных пользователей для рассылки.")
         return
 
-    status_msg = await message.answer(f"⏳ Начинаю рассылку для {len(users)} чел...")
+    status_msg = await message.answer(f"Отправка рассылки для {len(users)} чел...")
 
     sent_count = 0
     failed_count = 0
@@ -264,7 +264,7 @@ async def broadcast_handler(message: Message) -> None:
         try:
             await message.bot.send_message(
                 chat_id=u["user_id"],
-                text=f"📢 **Объявление от организаторов коттеджа:**\n\n{broadcast_text}",
+                text=f"**Сообщение от организаторов:**\n\n{broadcast_text}",
                 parse_mode="Markdown",
             )
             sent_count += 1
@@ -274,7 +274,7 @@ async def broadcast_handler(message: Message) -> None:
             try:
                 await message.bot.send_message(
                     chat_id=u["user_id"],
-                    text=f"📢 **Объявление от организаторов коттеджа:**\n\n{broadcast_text}",
+                    text=f"**Сообщение от организаторов:**\n\n{broadcast_text}",
                     parse_mode="Markdown",
                 )
                 sent_count += 1
@@ -285,8 +285,8 @@ async def broadcast_handler(message: Message) -> None:
             failed_count += 1
 
     await status_msg.edit_text(
-        f"✅ **Рассылка завершена!**\n\n"
-        f"• Успешно доставлено: {sent_count}\n"
+        f"**Рассылка завершена**\n\n"
+        f"• Доставлено: {sent_count}\n"
         f"• Ошибок (бот заблокирован): {failed_count}",
         parse_mode="Markdown",
     )

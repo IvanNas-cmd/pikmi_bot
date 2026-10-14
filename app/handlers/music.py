@@ -25,18 +25,18 @@ class MusicOrder(StatesGroup):
 
 def get_music_main_keyboard(is_org: bool = False) -> InlineKeyboardMarkup:
     buttons = [
-        [InlineKeyboardButton(text="➕ Заказать трек 🎧", callback_data="order_song")],
-        [InlineKeyboardButton(text="📋 Мои заказы", callback_data="my_songs")],
+        [InlineKeyboardButton(text="Заказать трек", callback_data="order_song")],
+        [InlineKeyboardButton(text="Мои заказы", callback_data="my_songs")],
     ]
     if is_org:
-        buttons.append([InlineKeyboardButton(text="🎛 DJ-пульт (Орги)", callback_data="dj_panel")])
+        buttons.append([InlineKeyboardButton(text="DJ-пульт", callback_data="dj_panel")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
 def get_cancel_order_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Отмена ❌", callback_data="cancel_music_order")]
+            [InlineKeyboardButton(text="Отмена", callback_data="cancel_music_order")]
         ]
     )
 
@@ -44,31 +44,29 @@ def get_cancel_order_keyboard() -> InlineKeyboardMarkup:
 def get_after_order_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="➕ Заказать ещё трек", callback_data="order_song")],
-            [InlineKeyboardButton(text="📋 Посмотреть мои заказы", callback_data="my_songs")],
+            [InlineKeyboardButton(text="Заказать ещё трек", callback_data="order_song")],
+            [InlineKeyboardButton(text="Мои заказы", callback_data="my_songs")],
         ]
     )
 
 
 async def build_dj_panel_keyboard(tracks: list) -> InlineKeyboardMarkup:
     keyboard = []
-    # Up to 8 active tracks in one view
     for t in tracks[:8]:
         t_id = t["id"]
-        # Shorten track title if very long for button label
         short_title = t["track_text"]
         if len(short_title) > 28:
             short_title = short_title[:25] + "..."
         keyboard.append([
             InlineKeyboardButton(text=f"▶️ {short_title}", callback_data=f"dj_play:{t_id}"),
-            InlineKeyboardButton(text="❌", callback_data=f"dj_skip:{t_id}"),
+            InlineKeyboardButton(text="✕", callback_data=f"dj_skip:{t_id}"),
         ])
 
     bottom_row = [
-        InlineKeyboardButton(text="🔄 Обновить", callback_data="dj_refresh"),
+        InlineKeyboardButton(text="Обновить", callback_data="dj_refresh"),
     ]
     if tracks:
-        bottom_row.append(InlineKeyboardButton(text="🗑 Очистить всё", callback_data="dj_clear_confirm"))
+        bottom_row.append(InlineKeyboardButton(text="Очистить очередь", callback_data="dj_clear_confirm"))
 
     keyboard.append(bottom_row)
     return InlineKeyboardMarkup(inline_keyboard=keyboard)
@@ -85,10 +83,9 @@ async def music_command_handler(message: Message, state: FSMContext) -> None:
     await state.clear()
     is_org = is_admin(message.from_user)
     text = (
-        "🎵 **Музыкальный пульт нашего коттеджа** 🔊\n\n"
-        "Хочешь услышать любимую песню на колонках вечеринки? "
-        "Закажи её прямо сейчас — она сразу попадёт диджею и организаторам!\n\n"
-        "Выбирай действие ниже 👇"
+        "**Музыкальный пульт вечеринки**\n\n"
+        "Здесь можно предложить трек на общую колонку. "
+        "Песня поступит организаторам в очередь воспроизведения."
     )
     await message.answer(text, reply_markup=get_music_main_keyboard(is_org), parse_mode="Markdown")
 
@@ -98,8 +95,8 @@ async def start_order_song_callback(callback: CallbackQuery, state: FSMContext) 
     await callback.answer()
     await state.set_state(MusicOrder.waiting_for_track)
     text = (
-        "🎧 **Заказ музыки на вечеринку**\n\n"
-        "Напиши **исполнителя и название песни** ответным сообщением (или пришли ссылку на Яндекс.Музыку, Spotify, YouTube, Apple Music или VK):\n\n"
+        "**Заказ трека**\n\n"
+        "Напиши название песни и исполнителя (или отправь ссылку на Яндекс.Музыку, Spotify, YouTube, Apple Music, VK):\n\n"
         "_Пример:_ `The Weeknd - Blinding Lights`"
     )
     if callback.message:
@@ -117,7 +114,7 @@ async def cancel_music_order_callback(callback: CallbackQuery, state: FSMContext
     if callback.message:
         is_org = is_admin(callback.from_user)
         await callback.message.edit_text(
-            "Заказ трека отменён. Ты можешь вернуться к заказу музыки в любой момент!",
+            "Заказ трека отменён.",
             reply_markup=get_music_main_keyboard(is_org),
         )
 
@@ -138,12 +135,11 @@ async def process_song_text(message: Message, state: FSMContext) -> None:
         return
 
     if len(text) < 2 or len(text) > 300:
-        await message.answer("Слишком короткое или слишком длинное название. Укажи корректный трек:")
+        await message.answer("Укажи корректное название трека:")
         return
 
     await state.clear()
 
-    # Get user profile if registered
     user = await database.get_user(message.from_user.id, message.from_user.username)
     user_name = user["full_name"] if user else (message.from_user.full_name or "Гость")
     username = f"@{message.from_user.username}" if message.from_user.username else (user["username"] if user else "без юзернейма")
@@ -158,11 +154,10 @@ async def process_song_text(message: Message, state: FSMContext) -> None:
     logger.info(f"Новый заказ трека #{track_id} от {username}: {text}")
 
     response = (
-        "🎉 **Трек успешно добавлен в очередь!**\n\n"
-        f"🎵 **Песня:** {text}\n"
-        f"👤 **Заказчик:** {user_name} ({username})\n\n"
-        "Твой трек уже отображается на DJ-пульте организаторов. "
-        "Как только диджей включит его на колонке, тебе придёт уведомление! 💃🕺🔊"
+        "**Трек добавлен в очередь**\n\n"
+        f"Песня: {text}\n"
+        f"Заказчик: {user_name} ({username})\n\n"
+        "Когда организаторы включат твой трек, бот пришлёт уведомление."
     )
     await message.answer(response, reply_markup=get_after_order_keyboard(), parse_mode="Markdown")
 
@@ -174,38 +169,36 @@ async def my_songs_callback(callback: CallbackQuery) -> None:
 
     if not tracks:
         text = (
-            "🎧 **Твои заказы музыки:**\n\n"
-            "Ты пока не заказал(а) ни одного трека!\n"
-            "Нажми кнопку ниже, чтобы заказать первую песню."
+            "**Твои заказы музыки:**\n\n"
+            "Список пока пуст."
         )
         await callback.message.answer(
             text,
             reply_markup=InlineKeyboardMarkup(
-                inline_keyboard=[[InlineKeyboardButton(text="➕ Заказать трек", callback_data="order_song")]]
+                inline_keyboard=[[InlineKeyboardButton(text="Заказать трек", callback_data="order_song")]]
             ),
             parse_mode="Markdown",
         )
         return
 
-    status_icons = {
-        "pending": "⏳ В очереди",
-        "played": "✅ Уже сыграл",
-        "skipped": "❌ Пропущен",
+    status_labels = {
+        "pending": "В очереди",
+        "played": "Сыграл",
+        "skipped": "Пропущен",
     }
 
-    lines = ["🎧 **Твои заказанные треки:**\n"]
+    lines = ["**Твои заказы:**\n"]
     for i, t in enumerate(tracks[:15], 1):
-        st = status_icons.get(t["status"], t["status"])
+        st = status_labels.get(t["status"], t["status"])
         lines.append(f"{i}. **{t['track_text']}** — {st}")
 
     if len(tracks) > 15:
         lines.append(f"\n_...и ещё {len(tracks) - 15} треков в истории._")
 
-    lines.append("\nХочешь добавить ещё?")
     await callback.message.answer(
         "\n".join(lines),
         reply_markup=InlineKeyboardMarkup(
-            inline_keyboard=[[InlineKeyboardButton(text="➕ Заказать ещё трек", callback_data="order_song")]]
+            inline_keyboard=[[InlineKeyboardButton(text="Заказать ещё трек", callback_data="order_song")]]
         ),
         parse_mode="Markdown",
     )
@@ -219,7 +212,6 @@ async def my_songs_callback(callback: CallbackQuery) -> None:
 @music_router.message(Command("dj", "playlist"))
 async def dj_command_handler(message: Message, state: FSMContext) -> None:
     if not is_admin(message.from_user):
-        # Regular guests get redirected to user music menu
         await music_command_handler(message, state)
         return
 
@@ -229,7 +221,7 @@ async def dj_command_handler(message: Message, state: FSMContext) -> None:
 @music_router.callback_query(F.data == "dj_panel")
 async def dj_panel_callback(callback: CallbackQuery) -> None:
     if not is_admin(callback.from_user):
-        await callback.answer("⛔️ DJ-пульт доступен только организаторам коттеджа.", show_alert=True)
+        await callback.answer("DJ-пульт доступен только организаторам.", show_alert=True)
         return
 
     await callback.answer()
@@ -239,10 +231,10 @@ async def dj_panel_callback(callback: CallbackQuery) -> None:
 @music_router.callback_query(F.data == "dj_refresh")
 async def dj_refresh_callback(callback: CallbackQuery) -> None:
     if not is_admin(callback.from_user):
-        await callback.answer("⛔️ Только для организаторов.", show_alert=True)
+        await callback.answer("Только для организаторов.", show_alert=True)
         return
 
-    await callback.answer("Обновлено! 🔄")
+    await callback.answer("Обновлено")
     await render_dj_panel(callback.message, is_new=False)
 
 
@@ -252,15 +244,15 @@ async def render_dj_panel(message: Message, is_new: bool = False) -> None:
 
     if not tracks:
         text = (
-            "🎛 **DJ-пульт вечеринки** 🔊\n\n"
-            "🎉 **Очередь чиста!** Все заказанные треки уже сыграли либо новых заказов пока нет.\n\n"
-            f"📊 **Статистика музыки за вечер:**\n"
-            f"• Сыграно треков: **{stats['played']}**\n"
+            "**DJ-пульт вечеринки**\n\n"
+            "Очередь пуста: все заказы сыграли либо новых пожеланий нет.\n\n"
+            f"Статистика за вечер:\n"
+            f"• Сыграно: **{stats['played']}**\n"
             f"• Всего заказов: **{stats['total']}**"
         )
         kb = InlineKeyboardMarkup(
             inline_keyboard=[
-                [InlineKeyboardButton(text="🔄 Проверить новые заказы", callback_data="dj_refresh")]
+                [InlineKeyboardButton(text="Обновить", callback_data="dj_refresh")]
             ]
         )
         if is_new:
@@ -273,12 +265,12 @@ async def render_dj_panel(message: Message, is_new: bool = False) -> None:
         return
 
     lines = [
-        f"🎛 **DJ-пульт вечеринки (В очереди: {len(tracks)})** 🔊\n",
-        "Нажми **▶️** чтобы отметить трек включённым *(гость получит уведомление!)*, или **❌** чтобы скипнуть:\n",
+        f"**DJ-пульт вечеринки** (в очереди: {len(tracks)})\n",
+        "Нажми ▶️ чтобы отметить включение трека, или ✕ чтобы пропустить:\n",
     ]
 
     for i, t in enumerate(tracks[:8], 1):
-        lines.append(f"{i}. 🎵 **{t['track_text']}**\n   👤 _{t['user_name']}_ ({t['username']})")
+        lines.append(f"{i}. **{t['track_text']}**\n   _{t['user_name']}_ ({t['username']})")
 
     if len(tracks) > 8:
         lines.append(f"\n_...и ещё {len(tracks) - 8} треков в очереди._")
@@ -298,7 +290,7 @@ async def render_dj_panel(message: Message, is_new: bool = False) -> None:
 @music_router.callback_query(F.data.startswith("dj_play:"))
 async def dj_play_track_callback(callback: CallbackQuery) -> None:
     if not is_admin(callback.from_user):
-        await callback.answer("⛔️ Только для организаторов.", show_alert=True)
+        await callback.answer("Только для организаторов.", show_alert=True)
         return
 
     track_id = int(callback.data.split(":")[1])
@@ -309,14 +301,13 @@ async def dj_play_track_callback(callback: CallbackQuery) -> None:
         await render_dj_panel(callback.message, is_new=False)
         return
 
-    await callback.answer(f"Включено: {track['track_text'][:25]}! 🔊")
+    await callback.answer(f"Включено: {track['track_text'][:25]}")
 
     # Notify the guest who requested this track
     try:
         user_notification = (
-            "🎉 **Твой трек включили на колонке!** 🔊💃🕺\n\n"
-            f"🎵 **«{track['track_text']}»** прямо сейчас играет на вечеринке!\n\n"
-            "Врубайся на танцпол! ✨"
+            "**Твой трек включен**\n\n"
+            f"Песня «{track['track_text']}» сейчас играет на вечеринке."
         )
         await callback.bot.send_message(
             chat_id=track["user_id"],
@@ -333,33 +324,33 @@ async def dj_play_track_callback(callback: CallbackQuery) -> None:
 @music_router.callback_query(F.data.startswith("dj_skip:"))
 async def dj_skip_track_callback(callback: CallbackQuery) -> None:
     if not is_admin(callback.from_user):
-        await callback.answer("⛔️ Только для организаторов.", show_alert=True)
+        await callback.answer("Только для организаторов.", show_alert=True)
         return
 
     track_id = int(callback.data.split(":")[1])
     await database.set_track_status(track_id, "skipped")
-    await callback.answer("Трек пропущен ❌")
+    await callback.answer("Трек пропущен")
     await render_dj_panel(callback.message, is_new=False)
 
 
 @music_router.callback_query(F.data == "dj_clear_confirm")
 async def dj_clear_confirm_callback(callback: CallbackQuery) -> None:
     if not is_admin(callback.from_user):
-        await callback.answer("⛔️ Только для организаторов.", show_alert=True)
+        await callback.answer("Только для организаторов.", show_alert=True)
         return
 
     await callback.answer()
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(text="Да, очистить всё! 🗑", callback_data="dj_clear_do"),
-                InlineKeyboardButton(text="Отмена ↩️", callback_data="dj_refresh"),
+                InlineKeyboardButton(text="Да, очистить всё", callback_data="dj_clear_do"),
+                InlineKeyboardButton(text="Отмена", callback_data="dj_refresh"),
             ]
         ]
     )
     if callback.message:
         await callback.message.edit_text(
-            "⚠️ **Точно очистить всю текущую очередь треков?**\n\nВсе ожидающие треки будут помечены как пропущенные.",
+            "Очистить текущую очередь треков? Все ожидающие треки будут помечены как пропущенные.",
             reply_markup=kb,
             parse_mode="Markdown",
         )
@@ -368,9 +359,9 @@ async def dj_clear_confirm_callback(callback: CallbackQuery) -> None:
 @music_router.callback_query(F.data == "dj_clear_do")
 async def dj_clear_do_callback(callback: CallbackQuery) -> None:
     if not is_admin(callback.from_user):
-        await callback.answer("⛔️ Только для организаторов.", show_alert=True)
+        await callback.answer("Только для организаторов.", show_alert=True)
         return
 
     cleared = await database.clear_all_pending_tracks()
-    await callback.answer(f"Очищено {cleared} треков!", show_alert=True)
+    await callback.answer(f"Очищено {cleared} треков", show_alert=True)
     await render_dj_panel(callback.message, is_new=False)

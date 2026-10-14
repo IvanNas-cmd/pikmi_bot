@@ -47,7 +47,7 @@ async def start_healthcheck_server() -> web.AppRunner:
     app = web.Application()
 
     async def handle_ping(request: web.Request) -> web.Response:
-        return web.Response(text="Pikmi Bot is running! 🏡✨", content_type="text/plain")
+        return web.Response(text="Pikmi Bot is running.", content_type="text/plain")
 
     app.router.add_get("/", handle_ping)
     app.router.add_get("/health", handle_ping)
@@ -93,7 +93,7 @@ async def main():
         await bot.set_my_commands([
             BotCommand(command="start", description="Запустить бота / Проверить свой цвет"),
             BotCommand(command="color", description="Узнать свой цвет аутфита"),
-            BotCommand(command="music", description="Заказать трек на вечеринку 🎧"),
+            BotCommand(command="music", description="Заказать трек на вечеринку"),
             BotCommand(command="info", description="Инфо о коттедже и заезде"),
             BotCommand(command="stats", description="Статистика по цветам"),
             BotCommand(command="help", description="Справка по боту"),

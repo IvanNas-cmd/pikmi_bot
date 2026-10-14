@@ -41,7 +41,7 @@ class Registration(StatesGroup):
 def get_start_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Крутить рулетку цветов 🎲", callback_data="start_reg")]
+            [InlineKeyboardButton(text="Выбрать цвет", callback_data="start_reg")]
         ]
     )
 
@@ -51,13 +51,13 @@ def get_confirmation_keyboard() -> InlineKeyboardMarkup:
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="Да, всё верно! Крутить рулетку 🎲",
+                    text="Подтвердить и получить цвет",
                     callback_data="confirm_registration",
                 )
             ],
             [
-                InlineKeyboardButton(text="Исправить ✏️", callback_data="edit_registration"),
-                InlineKeyboardButton(text="Отмена ❌", callback_data="cancel_reg"),
+                InlineKeyboardButton(text="Исправить", callback_data="edit_registration"),
+                InlineKeyboardButton(text="Отмена", callback_data="cancel_reg"),
             ],
         ]
     )
@@ -66,7 +66,7 @@ def get_confirmation_keyboard() -> InlineKeyboardMarkup:
 def get_cancel_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Отмена ❌", callback_data="cancel_reg")]
+            [InlineKeyboardButton(text="Отмена", callback_data="cancel_reg")]
         ]
     )
 
@@ -75,11 +75,11 @@ def get_info_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(text="📍 Яндекс.Карты (скоро ⏳)", callback_data="info_soon_maps"),
-                InlineKeyboardButton(text="⏰ Тайминг (скоро ⏳)", callback_data="info_soon_timing"),
+                InlineKeyboardButton(text="Яндекс.Карты (скоро)", callback_data="info_soon_maps"),
+                InlineKeyboardButton(text="Тайминг (скоро)", callback_data="info_soon_timing"),
             ],
             [
-                InlineKeyboardButton(text="🔄 Обновить инфо", callback_data="refresh_info"),
+                InlineKeyboardButton(text="Обновить", callback_data="refresh_info"),
             ],
         ]
     )
@@ -88,33 +88,28 @@ def get_info_keyboard() -> InlineKeyboardMarkup:
 def get_registered_user_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="🎵 Заказать трек 🎧", callback_data="order_song")],
-            [InlineKeyboardButton(text="🏡 Инфо-гид по коттеджу", callback_data="cottage_info")],
+            [InlineKeyboardButton(text="🎵 Заказать трек", callback_data="order_song")],
+            [InlineKeyboardButton(text="Инфо о коттедже", callback_data="cottage_info")],
         ]
     )
 
 
 INFO_TEXT = (
-    "🏡 **Гид по нашему ПИкми коттеджу** ✨\n\n"
-    "📍 **Точный адрес и локация:**\n"
-    "⏳ _Информация появится позже._\n"
-    "Точные координаты и ссылка на Яндекс.Карты будут опубликованы организаторами ближе к дате поездки.\n\n"
-    "⏰ **Тайминг заезда и мероприятий:**\n"
-    "⏳ _Информация появится позже._\n"
-    "Точное время сбора, заселения, шашлыков и выезда организаторы сообщат перед выездом.\n\n"
-    "🎒 **Чек-лист: что точно взять с собой:**\n"
-    "• 🪪 **Паспорт** (обязательно для заселения!)\n"
-    "• 🎨 **Твой аутфит** под выпавший цвет для легит-чека\n"
-    "• 🩱 **Плавки / купальник** (для бани и водных процедур)\n"
-    "• 🩴 **Тапочки** для дома и бани\n"
-    "• 🧦 **Сменные носки** и тёплая/удобная домашняя одежда\n"
-    "• 🔋 **Зарядку для телефона** и Powerbank\n"
-    "• 💊 **Личную аптечку** (пластыри, специфические лекарства)\n"
-    "• 🦷 Зубную щётку и средства гигиены\n"
-    "• ✨ Отличное настроение и настрой на незабываемый отдых!\n\n"
-    "📜 **Правила дома:**\n"
-    "⏳ _Информация появится позже (зоны для курения, тихая зона отдыха, правила пользования баней и распределение комнат)._\n\n"
-    "📢 _Следи за обновлениями — как только появятся детали, организаторы пришлют уведомление прямо в этот чат!_"
+    "**Информация о коттедже**\n\n"
+    "📍 **Адрес и локация:**\n"
+    "Точные координаты и ссылка на Яндекс.Карты появятся ближе к дате поездки.\n\n"
+    "🕒 **Тайминг мероприятий:**\n"
+    "Время сбора, заселения, шашлыков и выезда организаторы сообщат дополнительно.\n\n"
+    "🎒 **Что взять с собой:**\n"
+    "• Паспорт (обязательно для заселения)\n"
+    "• Одежда под твой цвет аутфита (легит-чек)\n"
+    "• Плавки или купальник (для бани)\n"
+    "• Тапочки для дома и бани\n"
+    "• Сменные носки и удобная домашняя одежда\n"
+    "• Зарядка для телефона и Powerbank\n"
+    "• Средства личной гигиены и нужные лекарства\n\n"
+    "📋 **Правила дома:**\n"
+    "Зоны для курения, тихий час и распределение комнат будут объявлены перед заездом."
 )
 
 
@@ -126,25 +121,23 @@ async def start_handler(message: Message, state: FSMContext) -> None:
 
     if user:
         await message.answer(
-            f"👋 Привет, {user['full_name']}!\n\n"
-            f"Ты уже прошёл(ла) распределение на наш ПИкми коттедж 🏡✨\n\n"
-            f"🎨 Твой цвет аутфита: **{user['color']}**\n"
-            f"📱 Твой Telegram: {user['username']}\n\n"
-            "⚠️ Напоминаем: цвет выбирается **только один раз** и изменению не подлежит.\n"
-            "Готовь бомбический образ! ✨",
+            f"Привет, {user['full_name']}.\n\n"
+            "Ты уже зарегистрирован на поездку в коттедж.\n\n"
+            f"Твой цвет аутфита: **{user['color']}**\n"
+            f"Telegram: {user['username']}\n\n"
+            "Цвет выбирается один раз и не меняется. Готовь образ под свой цвет.",
             reply_markup=get_registered_user_keyboard(),
             parse_mode="Markdown",
         )
         return
 
     await message.answer(
-        "👋 Привет! Добро пожаловать на наш ПИкми коттедж 🏡✨\n\n"
-        "Я ПИкми бот и я помогу тебе выбрать цвет для твоего аутфита, чтобы ты прошёл легит-чек.\n\n"
-        "⚠️ **Важно:**\n"
-        "• Цвет выбирается абсолютно случайно 🎲\n"
-        "• Выбор делается **только один раз**, поменять цвет будет нельзя!\n\n"
-        "Перед выбором цвета нужно указать ФИО и Telegram-юзернейм.\n\n"
-        "Нажми кнопку ниже, чтобы начать! 👇",
+        "Привет. Это бот распределения цветов для поездки в коттедж.\n\n"
+        "Здесь ты получишь цвет для своего аутфита на вечеринку.\n\n"
+        "**Обрати внимание:**\n"
+        "• Цвет распределяется случайным образом.\n"
+        "• Выбор фиксируется один раз, изменить его нельзя.\n\n"
+        "Для участия укажи свои ФИО и никнейм в Telegram.",
         reply_markup=get_start_keyboard(),
         parse_mode="Markdown",
     )
@@ -154,12 +147,12 @@ async def start_handler(message: Message, state: FSMContext) -> None:
 async def cancel_handler(message: Message, state: FSMContext) -> None:
     current_state = await state.get_state()
     if current_state is None:
-        await message.answer("Сейчас нет активного процесса для отмены.")
+        await message.answer("Сейчас нет активного действия для отмены.")
         return
 
     await state.clear()
     await message.answer(
-        "Регистрация отменена. Когда будешь готов(а), нажми /start или /color.",
+        "Действие отменено. Ты можешь начать заново через /start или /color.",
         reply_markup=get_start_keyboard(),
     )
 
@@ -170,7 +163,7 @@ async def cancel_callback_handler(callback: CallbackQuery, state: FSMContext) ->
     await callback.answer("Регистрация отменена")
     if callback.message:
         await callback.message.edit_text(
-            "Регистрация отменена. Когда будешь готов(а), нажми /start или /color.",
+            "Регистрация отменена. Ты можешь начать заново через /start или /color.",
             reply_markup=get_start_keyboard(),
         )
 
@@ -184,8 +177,8 @@ async def start_reg_callback(callback: CallbackQuery, state: FSMContext) -> None
         await callback.answer()
         if callback.message:
             await callback.message.edit_text(
-                f"Ты уже выбрал(а) свой цвет для коттеджа: **{user['color']}**! 🎨\n\n"
-                "⚠️ Менять цвет нельзя. Готовь образ! ✨",
+                f"Ты уже выбрал свой цвет: **{user['color']}**.\n\n"
+                "Выбор окончательный и изменению не подлежит.",
                 reply_markup=get_registered_user_keyboard(),
                 parse_mode="Markdown",
             )
@@ -194,8 +187,8 @@ async def start_reg_callback(callback: CallbackQuery, state: FSMContext) -> None
     await state.set_state(Registration.waiting_for_full_name)
     await callback.answer()
     text = (
-        "📝 **Шаг 1 из 2**\n\n"
-        "Напиши своё **ФИО** (Фамилию и Имя) ответным сообщением:"
+        "**Шаг 1 из 2**\n\n"
+        "Напиши свои **Фамилию и Имя** ответным сообщением:"
     )
     if callback.message:
         await callback.message.edit_text(text, reply_markup=get_cancel_keyboard(), parse_mode="Markdown")
@@ -208,10 +201,10 @@ async def color_command_handler(message: Message, state: FSMContext) -> None:
 
     if user:
         await message.answer(
-            f"🎨 Твой цвет аутфита на коттедж: **{user['color']}**!\n"
-            f"👤 ФИО: {user['full_name']}\n"
-            f"📱 Telegram: {user['username']}\n\n"
-            "⚠️ Менять цвет нельзя. Готовь образ! ✨",
+            f"Твой цвет аутфита: **{user['color']}**\n"
+            f"ФИО: {user['full_name']}\n"
+            f"Telegram: {user['username']}\n\n"
+            "Выбор окончательный и изменению не подлежит.",
             reply_markup=get_registered_user_keyboard(),
             parse_mode="Markdown",
         )
@@ -220,9 +213,9 @@ async def color_command_handler(message: Message, state: FSMContext) -> None:
     # User is not registered yet, begin registration
     await state.set_state(Registration.waiting_for_full_name)
     await message.answer(
-        "Перед тем как узнать цвет, давай познакомимся!\n\n"
-        "📝 **Шаг 1 из 2**\n\n"
-        "Напиши своё **ФИО** (Фамилию и Имя) ответным сообщением:",
+        "Перед тем как узнать цвет, давай познакомимся.\n\n"
+        "**Шаг 1 из 2**\n\n"
+        "Напиши свои **Фамилию и Имя** ответным сообщением:",
         reply_markup=get_cancel_keyboard(),
         parse_mode="Markdown",
     )
@@ -253,13 +246,13 @@ async def process_full_name(message: Message, state: FSMContext) -> None:
     buttons = []
     if suggested:
         buttons.append([InlineKeyboardButton(text=f"Использовать @{suggested}", callback_data="use_current_username")])
-    buttons.append([InlineKeyboardButton(text="Отмена ❌", callback_data="cancel_reg")])
+    buttons.append([InlineKeyboardButton(text="Отмена", callback_data="cancel_reg")])
 
     keyboard = InlineKeyboardMarkup(inline_keyboard=buttons)
 
     prompt = (
-        f"Отлично, {text}! 👏\n\n"
-        "📝 **Шаг 2 из 2**\n\n"
+        f"Принято, {text}.\n\n"
+        "**Шаг 2 из 2**\n\n"
         "Укажи свой **Telegram юзернейм** через @ (например, `@username`):"
     )
     if suggested:
@@ -334,11 +327,11 @@ async def show_confirmation_screen(
 ) -> None:
     await state.set_state(Registration.waiting_for_confirmation)
     text = (
-        "📋 **Проверь свои данные перед выбором цвета:**\n\n"
-        f"👤 **ФИО:** {full_name}\n"
-        f"📱 **Telegram:** {username}\n\n"
-        "⚠️ **Важно:** после подтверждения цвет будет выбран и **закреплён навсегда** без возможности перевыбора!\n\n"
-        "Всё указано верно?"
+        "**Проверь свои данные:**\n\n"
+        f"ФИО: {full_name}\n"
+        f"Telegram: {username}\n\n"
+        "После подтверждения цвет будет выбран и закреплён за тобой навсегда.\n\n"
+        "Всё верно?"
     )
     if message:
         if is_callback:
@@ -355,9 +348,8 @@ async def edit_registration_callback(callback: CallbackQuery, state: FSMContext)
     await callback.answer()
     await state.set_state(Registration.waiting_for_full_name)
     text = (
-        "🔄 Давай исправим данные!\n\n"
-        "📝 **Шаг 1 из 2**\n\n"
-        "Напиши своё **ФИО** (Фамилию и Имя) заново:"
+        "**Шаг 1 из 2**\n\n"
+        "Напиши свои **Фамилию и Имя** заново:"
     )
     if callback.message:
         await callback.message.edit_text(text, reply_markup=get_cancel_keyboard(), parse_mode="Markdown")
@@ -391,8 +383,8 @@ async def finalize_registration(
     existing_user = await database.get_user(user_id, username)
     if existing_user:
         text = (
-            f"Ты уже выбрал(а) свой цвет для коттеджа: **{existing_user['color']}**! 🎨\n\n"
-            "⚠️ Менять цвет нельзя. Готовь образ! ✨"
+            f"Ты уже выбрал свой цвет: **{existing_user['color']}**.\n\n"
+            "Выбор окончательный и изменению не подлежит."
         )
         if message:
             if is_callback:
@@ -418,8 +410,8 @@ async def finalize_registration(
         saved_user = await database.get_user(user_id, username)
         saved_color = saved_user["color"] if saved_user else chosen_color
         text = (
-            f"Ты уже зарегистрирован(а)! Твой цвет: **{saved_color}**! 🎨\n\n"
-            "⚠️ Менять цвет нельзя. Готовь образ! ✨"
+            f"Ты уже зарегистрирован. Твой цвет: **{saved_color}**.\n\n"
+            "Выбор окончательный и изменению не подлежит."
         )
         if message:
             if is_callback:
@@ -439,12 +431,11 @@ async def finalize_registration(
     )
 
     response_text = (
-        "🎉 **Легит-чек пройден! Цвет выбран!**\n\n"
-        f"👤 **ФИО:** {full_name}\n"
-        f"📱 **Telegram:** {username}\n"
-        f"🎨 **Твой цвет аутфита на коттедж: {chosen_color}**\n\n"
-        "🔒 **Цвет зафиксирован** и больше не меняется!\n"
-        "Готовь стильный образ под свой цвет. До встречи на коттедже! ✨🏡"
+        "**Регистрация завершена**\n\n"
+        f"ФИО: {full_name}\n"
+        f"Telegram: {username}\n"
+        f"Твой цвет аутфита: **{chosen_color}**\n\n"
+        "Цвет зафиксирован и больше не меняется. Готовь образ к поездке."
     )
 
     if message:
@@ -479,7 +470,7 @@ from app.handlers.admin import is_admin
 @router.message(Command("export"))
 async def export_command_handler(message: Message) -> None:
     if not is_admin(message.from_user):
-        await message.answer("⛔️ Эта команда доступна только организаторам.")
+        await message.answer("Команда доступна только организаторам.")
         return
 
     users = await database.get_all_users()
@@ -500,23 +491,23 @@ async def export_command_handler(message: Message) -> None:
 
     await message.answer_document(
         document=document,
-        caption=f"📁 Список участников коттеджа (всего: {len(users)} чел.)"
+        caption=f"Список участников коттеджа (всего: {len(users)} чел.)"
     )
 
 
 @router.message(Command("help"))
 async def help_handler(message: Message) -> None:
     await message.answer(
-        "ℹ️ **Доступные команды:**\n\n"
+        "**Доступные команды:**\n\n"
         "/start — Приветствие и регистрация\n"
         "/color — Узнать свой цвет (или зарегистрироваться)\n"
-        "/music — Заказать трек на вечеринку 🎧\n"
+        "/music — Заказать трек на вечеринку\n"
         "/info — Инфо-гид по коттеджу (адрес, правила, тайминг)\n"
         "/stats — Статистика распределения по цветам\n"
-        "/dj — DJ-пульт для организаторов 🎛\n"
+        "/dj — DJ-пульт для организаторов\n"
         "/cancel — Отменить текущее действие\n"
         "/help — Справка по боту\n\n"
-        "⚠️ Помни: каждый участник получает цвет только один раз!",
+        "Каждый участник получает цвет только один раз.",
         parse_mode="Markdown",
     )
 
@@ -545,17 +536,17 @@ async def cottage_info_callback(callback: CallbackQuery) -> None:
 
 @router.callback_query(F.data == "refresh_info")
 async def refresh_info_callback(callback: CallbackQuery) -> None:
-    await callback.answer("Информация актуальна на данный момент! ⏳", show_alert=True)
+    await callback.answer("Информация актуальна на данный момент.", show_alert=True)
 
 
 @router.callback_query(F.data == "info_soon_maps")
 async def info_soon_maps_callback(callback: CallbackQuery) -> None:
-    await callback.answer("📍 Точные координаты для Яндекс.Карт появятся позже!", show_alert=True)
+    await callback.answer("Точные координаты появятся ближе к дате поездки.", show_alert=True)
 
 
 @router.callback_query(F.data == "info_soon_timing")
 async def info_soon_timing_callback(callback: CallbackQuery) -> None:
-    await callback.answer("⏰ Точный тайминг заезда и шашлыка появится ближе к дате!", show_alert=True)
+    await callback.answer("Точный тайминг заезда появится ближе к дате поездки.", show_alert=True)
 
 
 @router.message(F.text.casefold().in_(["цвет", "мой цвет", "рулетка"]))
