@@ -16,6 +16,7 @@ from aiogram.types import BotCommand
 from app.config import config
 from app.database import init_db
 from app.handlers.admin import admin_router
+from app.handlers.game import game_router
 from app.handlers.music import music_router
 from app.handlers.user import router
 
@@ -35,8 +36,9 @@ dp = Dispatcher()
 dp.message.middleware(AntiFloodMiddleware(limit=0.7))
 dp.callback_query.middleware(AntiFloodMiddleware(limit=0.7))
 
-# Register routers: admin and music commands take precedence
+# Register routers: admin, game and music commands take precedence
 dp.include_router(admin_router)
+dp.include_router(game_router)
 dp.include_router(music_router)
 dp.include_router(router)
 
@@ -93,6 +95,8 @@ async def main():
         await bot.set_my_commands([
             BotCommand(command="start", description="Запустить бота / Проверить свой цвет"),
             BotCommand(command="color", description="Узнать свой цвет аутфита"),
+            BotCommand(command="game", description="Играть в Flappy Pikmi"),
+            BotCommand(command="top", description="Таблица рекордов игры"),
             BotCommand(command="music", description="Заказать трек на вечеринку"),
             BotCommand(command="stats", description="Статистика по цветам"),
             BotCommand(command="help", description="Справка по боту"),

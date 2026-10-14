@@ -74,6 +74,7 @@ def get_cancel_keyboard() -> InlineKeyboardMarkup:
 def get_registered_user_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
+            [InlineKeyboardButton(text="🎮 Flappy Pikmi", callback_data="open_game")],
             [InlineKeyboardButton(text="🎵 Заказать трек", callback_data="order_song")],
         ]
     )
@@ -471,6 +472,8 @@ async def help_handler(message: Message) -> None:
         "**Доступные команды:**\n\n"
         "/start — Приветствие и регистрация\n"
         "/color — Узнать свой цвет (или зарегистрироваться)\n"
+        "/game — Играть в Flappy Pikmi\n"
+        "/top — Таблица рекордов игры\n"
         "/music — Заказать трек на вечеринку\n"
         "/stats — Статистика распределения по цветам\n"
         "/dj — DJ-пульт для организаторов\n"

@@ -106,6 +106,19 @@ async def init_db() -> None:
         )
         await db.execute("CREATE INDEX IF NOT EXISTS idx_tracks_status ON tracks(status);")
         await db.execute("CREATE INDEX IF NOT EXISTS idx_tracks_user_id ON tracks(user_id);")
+
+        await db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS game_scores (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                score INTEGER NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            """
+        )
+        await db.execute("CREATE INDEX IF NOT EXISTS idx_game_scores_user ON game_scores(user_id);")
+        await db.execute("CREATE INDEX IF NOT EXISTS idx_game_scores_score ON game_scores(score DESC);")
         await db.commit()
 
     # Automatically ensure organizers are in the list
@@ -392,4 +405,84 @@ async def get_tracks_stats() -> Dict[str, int]:
             "played": played_count,
             "total": total_count,
         }
+
+
+# ==========================================
+# Flappy Pikmi Game Score Methods
+# ==========================================
+
+
+async def save_game_score(user_id: int, score: int) -> Dict[str, Any]:
+    """Saves a player's game score and determines if it is a new high score."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT MAX(score) FROM game_scores WHERE user_id = ?",
+            (user_id,),
+        ) as cursor:
+            row = await cursor.fetchone()
+            old_best = row[0] if (row and row[0] is not None) else 0
+
+        is_new_best = score > old_best or old_best == 0
+        new_best = max(score, old_best)
+
+        await db.execute(
+            "INSERT INTO game_scores (user_id, score) VALUES (?, ?)",
+            (user_id, score),
+        )
+        await db.commit()
+
+        # Get player's rank among all registered players by their highest score
+        async with db.execute(
+            """
+            SELECT COUNT(*) + 1 FROM (
+                SELECT user_id, MAX(score) as best FROM game_scores GROUP BY user_id
+            ) WHERE best > ?
+            """,
+            (new_best,),
+        ) as cursor:
+            rank = (await cursor.fetchone())[0]
+
+        return {
+            "score": score,
+            "old_best": old_best,
+            "new_best": new_best,
+            "is_new_best": is_new_best,
+            "rank": rank,
+        }
+
+
+async def get_user_high_score(user_id: int) -> int:
+    """Returns the user's highest score, or 0 if none."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT MAX(score) FROM game_scores WHERE user_id = ?",
+            (user_id,),
+        ) as cursor:
+            row = await cursor.fetchone()
+            return row[0] if (row and row[0] is not None) else 0
+
+
+async def get_top_scores(limit: int = 10) -> List[Dict[str, Any]]:
+    """Returns top players by their highest score, joined with user details."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT 
+                u.user_id,
+                u.full_name,
+                u.username,
+                u.color,
+                MAX(g.score) as high_score
+            FROM game_scores g
+            JOIN users u ON g.user_id = u.user_id
+            GROUP BY g.user_id
+            ORDER BY high_score DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ) as cursor:
+            rows = await cursor.fetchall()
+            return [dict(r) for r in rows]
+
 
