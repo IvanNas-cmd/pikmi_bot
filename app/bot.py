@@ -94,7 +94,6 @@ async def main():
             BotCommand(command="start", description="Запустить бота / Проверить свой цвет"),
             BotCommand(command="color", description="Узнать свой цвет аутфита"),
             BotCommand(command="music", description="Заказать трек на вечеринку"),
-            BotCommand(command="info", description="Инфо о коттедже и заезде"),
             BotCommand(command="stats", description="Статистика по цветам"),
             BotCommand(command="help", description="Справка по боту"),
         ])

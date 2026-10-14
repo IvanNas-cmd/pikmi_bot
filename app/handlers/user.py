@@ -71,51 +71,12 @@ def get_cancel_keyboard() -> InlineKeyboardMarkup:
     )
 
 
-def get_info_keyboard() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(text="Яндекс.Карты (скоро)", callback_data="info_soon_maps"),
-                InlineKeyboardButton(text="Тайминг (скоро)", callback_data="info_soon_timing"),
-            ],
-            [
-                InlineKeyboardButton(text="Обновить инфо", callback_data="refresh_info"),
-            ],
-        ]
-    )
-
-
 def get_registered_user_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="🎵 Заказать трек", callback_data="order_song")],
-            [InlineKeyboardButton(text="Инфо-гид по коттеджу", callback_data="cottage_info")],
         ]
     )
-
-
-INFO_TEXT = (
-    "**Гид по нашему ПИкми коттеджу**\n\n"
-    "**Точный адрес и локация:**\n"
-    "_Информация появится позже._\n"
-    "Точные координаты и ссылка на Яндекс.Карты будут опубликованы организаторами ближе к дате поездки.\n\n"
-    "**Тайминг заезда и мероприятий:**\n"
-    "_Информация появится позже._\n"
-    "Точное время сбора, заселения, шашлыков и выезда организаторы сообщат перед выездом.\n\n"
-    "**Чек-лист: что точно взять с собой:**\n"
-    "• **Паспорт** (обязательно для заселения!)\n"
-    "• **Твой аутфит** под выпавший цвет для легит-чека\n"
-    "• **Плавки / купальник** (для бани и водных процедур)\n"
-    "• **Тапочки** для дома и бани\n"
-    "• **Сменные носки** и тёплая/удобная домашняя одежда\n"
-    "• **Зарядка для телефона** и Powerbank\n"
-    "• **Личная аптечка** (пластыри, специфические лекарства)\n"
-    "• Зубная щётка и средства гигиены\n"
-    "• Отличное настроение и настрой на незабываемый отдых!\n\n"
-    "**Правила дома:**\n"
-    "_Информация появится позже (зоны для курения, тихая зона отдыха, правила пользования баней и распределение комнат)._\n\n"
-    "_Следи за обновлениями — как только появятся детали, организаторы пришлют уведомление прямо в этот чат!_"
-)
 
 
 @router.message(CommandStart())
@@ -511,58 +472,15 @@ async def help_handler(message: Message) -> None:
         "/start — Приветствие и регистрация\n"
         "/color — Узнать свой цвет (или зарегистрироваться)\n"
         "/music — Заказать трек на вечеринку\n"
-        "/info — Инфо-гид по коттеджу (адрес, правила, тайминг)\n"
         "/stats — Статистика распределения по цветам\n"
         "/dj — DJ-пульт для организаторов\n"
-        "/cancel — Отменить текущее действие\n"
+        "/cancel — Отменить текущую регистрацию\n"
         "/help — Справка по боту\n\n"
-        "Каждый участник получает цвет только один раз.",
+        "Помни: каждый участник получает цвет только один раз!",
         parse_mode="Markdown",
     )
-
-
-@router.message(Command("info", "location", "cottage", "guide"))
-async def info_command_handler(message: Message) -> None:
-    await message.answer(
-        INFO_TEXT,
-        reply_markup=get_info_keyboard(),
-        parse_mode="Markdown",
-        disable_web_page_preview=True,
-    )
-
-
-@router.callback_query(F.data == "cottage_info")
-async def cottage_info_callback(callback: CallbackQuery) -> None:
-    await callback.answer()
-    if callback.message:
-        await callback.message.answer(
-            INFO_TEXT,
-            reply_markup=get_info_keyboard(),
-            parse_mode="Markdown",
-            disable_web_page_preview=True,
-        )
-
-
-@router.callback_query(F.data == "refresh_info")
-async def refresh_info_callback(callback: CallbackQuery) -> None:
-    await callback.answer("Информация актуальна на данный момент.", show_alert=True)
-
-
-@router.callback_query(F.data == "info_soon_maps")
-async def info_soon_maps_callback(callback: CallbackQuery) -> None:
-    await callback.answer("Точные координаты появятся ближе к дате поездки.", show_alert=True)
-
-
-@router.callback_query(F.data == "info_soon_timing")
-async def info_soon_timing_callback(callback: CallbackQuery) -> None:
-    await callback.answer("Точный тайминг заезда появится ближе к дате поездки.", show_alert=True)
 
 
 @router.message(F.text.casefold().in_(["цвет", "мой цвет", "рулетка"]))
 async def text_trigger_handler(message: Message, state: FSMContext) -> None:
     await color_command_handler(message, state)
-
-
-@router.message(F.text.casefold().in_(["инфо", "информация", "локация", "где", "коттедж", "адрес", "тайминг", "правила"]))
-async def text_info_trigger_handler(message: Message) -> None:
-    await info_command_handler(message)
