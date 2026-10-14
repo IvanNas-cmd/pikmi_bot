@@ -1,0 +1,2 @@
+"""Pikmi Bot application package."""
+

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.pikmi.bot</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/vanyanasennik/pikmi_bot/.venv/bin/python</string>
+        <string>/Users/vanyanasennik/pikmi_bot/main.py</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/vanyanasennik/pikmi_bot</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/Users/vanyanasennik/pikmi_bot/bot.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/vanyanasennik/pikmi_bot/bot_error.log</string>
+</dict>
+</plist>
+
