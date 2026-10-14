@@ -75,14 +75,14 @@ async def admin_panel_handler(message: Message) -> None:
         return
 
     text = (
-        "**Панель управления**\n\n"
-        "Отслеживание регистрации и управление участниками:\n\n"
+        "**Панель управления коттеджем**\n\n"
+        "Здесь ты можешь отслеживать регистрацию и управлять участниками:\n\n"
         "• `/stats` — общая статистика и распределение по цветам\n"
         "• `/export` — скачать `.csv` файл для Excel\n"
-        "• `/users` — список всех участников\n"
-        "• `/reset @username` — сбросить выбор участника\n"
-        "• `/setcolor @username <цвет>` — изменить цвет вручную\n"
-        "• `/broadcast <текст>` — отправить рассылку всем участникам\n"
+        "• `/users` — посмотреть список всех участников\n"
+        "• `/reset @username` — сбросить выбор участника (чтобы он перепрошёл регистрацию)\n"
+        "• `/setcolor @username <цвет>` — изменить цвет участника вручную\n"
+        "• `/broadcast <текст>` — отправить рассылку всем зарегистрированным гостям\n"
     )
     await message.answer(text, reply_markup=get_admin_keyboard(), parse_mode="Markdown")
 
@@ -202,7 +202,7 @@ async def reset_user_handler(message: Message) -> None:
         await message.answer(
             f"Участник **{deleted['full_name']}** ({deleted['username']}, ID: `{deleted['user_id']}`) удалён из базы.\n"
             f"Старый цвет: {deleted['color']}.\n"
-            f"Теперь пользователь может заново пройти регистрацию.",
+            f"Теперь этот человек может заново пройти регистрацию и выбрать цвет!",
             parse_mode="Markdown",
         )
     else:
@@ -227,7 +227,7 @@ async def setcolor_handler(message: Message) -> None:
     updated = await database.set_user_color(target, new_color)
     if updated:
         await message.answer(
-            f"Цвет участника **{updated['full_name']}** ({updated['username']}) изменён на: **{new_color}**",
+            f"Цвет участника **{updated['full_name']}** ({updated['username']}) изменён на: **{new_color}**!",
             parse_mode="Markdown",
         )
     else:
@@ -252,7 +252,7 @@ async def broadcast_handler(message: Message) -> None:
         await message.answer("Нет зарегистрированных пользователей для рассылки.")
         return
 
-    status_msg = await message.answer(f"Отправка рассылки для {len(users)} чел...")
+    status_msg = await message.answer(f"Начинаю рассылку для {len(users)} чел...")
 
     sent_count = 0
     failed_count = 0
@@ -264,7 +264,7 @@ async def broadcast_handler(message: Message) -> None:
         try:
             await message.bot.send_message(
                 chat_id=u["user_id"],
-                text=f"**Сообщение от организаторов:**\n\n{broadcast_text}",
+                text=f"**Объявление от организаторов коттеджа:**\n\n{broadcast_text}",
                 parse_mode="Markdown",
             )
             sent_count += 1
@@ -274,7 +274,7 @@ async def broadcast_handler(message: Message) -> None:
             try:
                 await message.bot.send_message(
                     chat_id=u["user_id"],
-                    text=f"**Сообщение от организаторов:**\n\n{broadcast_text}",
+                    text=f"**Объявление от организаторов коттеджа:**\n\n{broadcast_text}",
                     parse_mode="Markdown",
                 )
                 sent_count += 1
@@ -285,8 +285,8 @@ async def broadcast_handler(message: Message) -> None:
             failed_count += 1
 
     await status_msg.edit_text(
-        f"**Рассылка завершена**\n\n"
-        f"• Доставлено: {sent_count}\n"
+        f"**Рассылка завершена!**\n\n"
+        f"• Успешно доставлено: {sent_count}\n"
         f"• Ошибок (бот заблокирован): {failed_count}",
         parse_mode="Markdown",
     )
