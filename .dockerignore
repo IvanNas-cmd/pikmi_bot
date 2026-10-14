@@ -1,0 +1,11 @@
+.venv/
+venv/
+*.tar
+*.db
+*.db-shm
+*.db-wal
+__pycache__/
+*.pyc
+.git/
+.DS_Store
+

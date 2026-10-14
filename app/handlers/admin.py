@@ -50,7 +50,8 @@ def get_admin_keyboard() -> InlineKeyboardMarkup:
                 InlineKeyboardButton(text="👥 Список гостей", callback_data="admin_users"),
             ],
             [
-                InlineKeyboardButton(text="📁 Скачать CSV (Excel)", callback_data="admin_export"),
+                InlineKeyboardButton(text="🎛 DJ-пульт", callback_data="dj_panel"),
+                InlineKeyboardButton(text="📁 Скачать CSV", callback_data="admin_export"),
             ],
         ]
     )

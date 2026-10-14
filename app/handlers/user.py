@@ -88,6 +88,7 @@ def get_info_keyboard() -> InlineKeyboardMarkup:
 def get_registered_user_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
+            [InlineKeyboardButton(text="🎵 Заказать трек 🎧", callback_data="order_song")],
             [InlineKeyboardButton(text="🏡 Инфо-гид по коттеджу", callback_data="cottage_info")],
         ]
     )
@@ -509,9 +510,11 @@ async def help_handler(message: Message) -> None:
         "ℹ️ **Доступные команды:**\n\n"
         "/start — Приветствие и регистрация\n"
         "/color — Узнать свой цвет (или зарегистрироваться)\n"
+        "/music — Заказать трек на вечеринку 🎧\n"
         "/info — Инфо-гид по коттеджу (адрес, правила, тайминг)\n"
         "/stats — Статистика распределения по цветам\n"
-        "/cancel — Отменить текущую регистрацию\n"
+        "/dj — DJ-пульт для организаторов 🎛\n"
+        "/cancel — Отменить текущее действие\n"
         "/help — Справка по боту\n\n"
         "⚠️ Помни: каждый участник получает цвет только один раз!",
         parse_mode="Markdown",

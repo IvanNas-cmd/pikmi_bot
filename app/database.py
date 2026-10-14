@@ -91,6 +91,21 @@ async def init_db() -> None:
             """
         )
         await db.execute("CREATE INDEX IF NOT EXISTS idx_users_color ON users(color);")
+        await db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS tracks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                user_name TEXT NOT NULL,
+                username TEXT NOT NULL,
+                track_text TEXT NOT NULL,
+                status TEXT DEFAULT 'pending',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            """
+        )
+        await db.execute("CREATE INDEX IF NOT EXISTS idx_tracks_status ON tracks(status);")
+        await db.execute("CREATE INDEX IF NOT EXISTS idx_tracks_user_id ON tracks(user_id);")
         await db.commit()
 
     # Automatically ensure organizers are in the list
@@ -265,4 +280,116 @@ async def get_least_used_colors(available_colors: List[str]) -> List[str]:
         min_count = min(counts.values()) if counts else 0
         least_used = [color for color, count in counts.items() if count == min_count]
         return least_used
+
+
+# ==========================================
+# Track & Music Queue Database Operations
+# ==========================================
+
+
+async def add_track(user_id: int, user_name: str, username: str, track_text: str) -> int:
+    """Inserts a new song request and returns its track ID."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            """
+            INSERT INTO tracks (user_id, user_name, username, track_text)
+            VALUES (?, ?, ?, ?)
+            """,
+            (user_id, user_name, username, track_text),
+        )
+        await db.commit()
+        return cursor.lastrowid
+
+
+async def get_active_tracks() -> List[Dict[str, Any]]:
+    """Retrieves all pending track requests ordered chronologically."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT id, user_id, user_name, username, track_text, status, created_at
+            FROM tracks
+            WHERE status = 'pending'
+            ORDER BY created_at ASC
+            """
+        ) as cursor:
+            rows = await cursor.fetchall()
+            return [dict(row) for row in rows]
+
+
+async def get_user_tracks(user_id: int) -> List[Dict[str, Any]]:
+    """Retrieves all tracks ordered by a specific user."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            """
+            SELECT id, track_text, status, created_at
+            FROM tracks
+            WHERE user_id = ?
+            ORDER BY created_at DESC
+            """,
+            (user_id,),
+        ) as cursor:
+            rows = await cursor.fetchall()
+            return [dict(row) for row in rows]
+
+
+async def get_track_by_id(track_id: int) -> Optional[Dict[str, Any]]:
+    """Retrieves a single track by its ID."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute(
+            "SELECT id, user_id, user_name, username, track_text, status, created_at FROM tracks WHERE id = ?",
+            (track_id,),
+        ) as cursor:
+            row = await cursor.fetchone()
+            if row:
+                return dict(row)
+            return None
+
+
+async def set_track_status(track_id: int, status: str) -> Optional[Dict[str, Any]]:
+    """Updates status of a track (e.g. 'played' or 'skipped') and returns the updated track."""
+    track = await get_track_by_id(track_id)
+    if not track:
+        return None
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "UPDATE tracks SET status = ? WHERE id = ?",
+            (status, track_id),
+        )
+        await db.commit()
+
+    track["status"] = status
+    return track
+
+
+async def clear_all_pending_tracks() -> int:
+    """Marks all pending tracks as skipped/archived, returning count of cleared tracks."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "UPDATE tracks SET status = 'skipped' WHERE status = 'pending'"
+        )
+        await db.commit()
+        return cursor.rowcount
+
+
+async def get_tracks_stats() -> Dict[str, int]:
+    """Returns total, pending, and played count for music stats."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT COUNT(*) FROM tracks WHERE status = 'pending'") as cur:
+            pending_count = (await cur.fetchone())[0]
+
+        async with db.execute("SELECT COUNT(*) FROM tracks WHERE status = 'played'") as cur:
+            played_count = (await cur.fetchone())[0]
+
+        async with db.execute("SELECT COUNT(*) FROM tracks") as cur:
+            total_count = (await cur.fetchone())[0]
+
+        return {
+            "pending": pending_count,
+            "played": played_count,
+            "total": total_count,
+        }
 
