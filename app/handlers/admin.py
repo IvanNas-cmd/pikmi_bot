@@ -18,19 +18,25 @@ logger = logging.getLogger(__name__)
 admin_router = Router()
 
 
+ORGANIZERS = {"babushkn228", "timtprod", "apemphasis"}
+
+
 def is_admin(user) -> bool:
     """Checks if the given user is an admin by username or numeric ID."""
+    if user.username and user.username.lower().lstrip("@") in ORGANIZERS:
+        return True
+
     if not config.admin_id:
         return False
 
-    admin_str = str(config.admin_id).strip().lower().lstrip("@")
+    admin_strs = [s.strip().lower().lstrip("@") for s in str(config.admin_id).split(",") if s.strip()]
 
     # Match by numeric ID
-    if str(user.id) == admin_str:
+    if str(user.id) in admin_strs:
         return True
 
     # Match by username
-    if user.username and user.username.lower() == admin_str:
+    if user.username and user.username.lower().lstrip("@") in admin_strs:
         return True
 
     return False

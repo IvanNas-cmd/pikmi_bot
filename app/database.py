@@ -5,6 +5,71 @@ from typing import Any, Dict, List, Optional
 DB_PATH = Path(__file__).resolve().parent.parent / "pikmi_bot.db"
 
 
+ORGANIZERS_DATA = [
+    {
+        "user_id": 858031778,
+        "full_name": "Насенник Иван",
+        "username": "@babushkn228",
+        "color": "Фиолетовый 🟣",
+    },
+    {
+        "user_id": 843584819,
+        "full_name": "Тышко Тимофей",
+        "username": "@timtprod",
+        "color": "Белый ⚪️",
+    },
+    {
+        "user_id": 999001,
+        "full_name": "Козловский Евгений",
+        "username": "@apemphasis",
+        "color": "Красный 🔴",
+    },
+]
+
+
+async def seed_organizers() -> None:
+    """Ensures that the 3 organizers are pre-registered with correct names and assigned colors."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        for org in ORGANIZERS_DATA:
+            cleaned_username = org["username"].strip().lstrip("@").lower()
+            # Check by username
+            async with db.execute(
+                "SELECT user_id FROM users WHERE LOWER(REPLACE(username, '@', '')) = ?",
+                (cleaned_username,),
+            ) as cursor:
+                row = await cursor.fetchone()
+
+            if row:
+                # Update full_name and color if needed
+                await db.execute(
+                    "UPDATE users SET full_name = ?, color = ? WHERE user_id = ?",
+                    (org["full_name"], org["color"], row[0]),
+                )
+            else:
+                # Check by user_id
+                async with db.execute(
+                    "SELECT user_id FROM users WHERE user_id = ?",
+                    (org["user_id"],),
+                ) as cursor:
+                    row_id = await cursor.fetchone()
+
+                if row_id:
+                    await db.execute(
+                        "UPDATE users SET full_name = ?, username = ?, color = ? WHERE user_id = ?",
+                        (org["full_name"], org["username"], org["color"], org["user_id"]),
+                    )
+                else:
+                    await db.execute(
+                        """
+                        INSERT INTO users (user_id, full_name, username, color)
+                        VALUES (?, ?, ?, ?)
+                        """,
+                        (org["user_id"], org["full_name"], org["username"], org["color"]),
+                    )
+
+        await db.commit()
+
+
 async def init_db() -> None:
     """
     Initializes the SQLite database with WAL mode and indices for maximum throughput.
@@ -28,9 +93,12 @@ async def init_db() -> None:
         await db.execute("CREATE INDEX IF NOT EXISTS idx_users_color ON users(color);")
         await db.commit()
 
+    # Automatically ensure organizers are in the list
+    await seed_organizers()
 
-async def get_user(user_id: int) -> Optional[Dict[str, Any]]:
-    """Retrieves a user by their Telegram user ID."""
+
+async def get_user(user_id: int, username: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Retrieves a user by their Telegram user ID, or links if pre-seeded by username."""
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
         async with db.execute(
@@ -40,7 +108,27 @@ async def get_user(user_id: int) -> Optional[Dict[str, Any]]:
             row = await cursor.fetchone()
             if row:
                 return dict(row)
-            return None
+
+        if username:
+            cleaned = username.strip().lstrip("@").lower()
+            async with db.execute(
+                "SELECT user_id, full_name, username, color, created_at FROM users WHERE LOWER(REPLACE(username, '@', '')) = ?",
+                (cleaned,),
+            ) as cursor:
+                row = await cursor.fetchone()
+                if row:
+                    user_dict = dict(row)
+                    old_id = user_dict["user_id"]
+                    if old_id != user_id:
+                        await db.execute(
+                            "UPDATE users SET user_id = ?, username = ? WHERE user_id = ?",
+                            (user_id, f"@{cleaned}", old_id),
+                        )
+                        await db.commit()
+                        user_dict["user_id"] = user_id
+                        user_dict["username"] = f"@{cleaned}"
+                    return user_dict
+    return None
 
 
 async def get_user_by_username_or_id(identifier: str) -> Optional[Dict[str, Any]]:

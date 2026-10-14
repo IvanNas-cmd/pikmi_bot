@@ -31,3 +31,6 @@ __pycache__/
 bot.log
 bot_error.log
 bot.pid
+
+# Docker tar archives
+*.tar

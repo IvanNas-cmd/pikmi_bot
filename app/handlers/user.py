@@ -97,7 +97,7 @@ INFO_TEXT = (
     "🏡 **Гид по нашему ПИкми коттеджу** ✨\n\n"
     "📍 **Точный адрес и локация:**\n"
     "⏳ _Информация появится позже._\n"
-    "Точные координаты и ссылка на Яндекс.Карты / 2GIS будут опубликованы организаторами ближе к дате поездки.\n\n"
+    "Точные координаты и ссылка на Яндекс.Карты будут опубликованы организаторами ближе к дате поездки.\n\n"
     "⏰ **Тайминг заезда и мероприятий:**\n"
     "⏳ _Информация появится позже._\n"
     "Точное время сбора, заселения, шашлыков и выезда организаторы сообщат перед выездом.\n\n"
@@ -121,7 +121,7 @@ INFO_TEXT = (
 async def start_handler(message: Message, state: FSMContext) -> None:
     await state.clear()
     user_id = message.from_user.id
-    user = await database.get_user(user_id)
+    user = await database.get_user(user_id, message.from_user.username)
 
     if user:
         await message.answer(
@@ -177,7 +177,7 @@ async def cancel_callback_handler(callback: CallbackQuery, state: FSMContext) ->
 @router.callback_query(F.data == "start_reg")
 async def start_reg_callback(callback: CallbackQuery, state: FSMContext) -> None:
     user_id = callback.from_user.id
-    user = await database.get_user(user_id)
+    user = await database.get_user(user_id, callback.from_user.username)
 
     if user:
         await callback.answer()
@@ -203,7 +203,7 @@ async def start_reg_callback(callback: CallbackQuery, state: FSMContext) -> None
 @router.message(Command("color", "colors", "mycolor"))
 async def color_command_handler(message: Message, state: FSMContext) -> None:
     user_id = message.from_user.id
-    user = await database.get_user(user_id)
+    user = await database.get_user(user_id, message.from_user.username)
 
     if user:
         await message.answer(
@@ -387,7 +387,7 @@ async def finalize_registration(
     is_callback: bool = False,
 ) -> None:
     # Check if user somehow was already registered
-    existing_user = await database.get_user(user_id)
+    existing_user = await database.get_user(user_id, username)
     if existing_user:
         text = (
             f"Ты уже выбрал(а) свой цвет для коттеджа: **{existing_user['color']}**! 🎨\n\n"
@@ -414,7 +414,7 @@ async def finalize_registration(
 
     if not success:
         # Concurrent race-condition fallback
-        saved_user = await database.get_user(user_id)
+        saved_user = await database.get_user(user_id, username)
         saved_color = saved_user["color"] if saved_user else chosen_color
         text = (
             f"Ты уже зарегистрирован(а)! Твой цвет: **{saved_color}**! 🎨\n\n"
