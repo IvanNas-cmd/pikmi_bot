@@ -140,12 +140,14 @@
       pointer-events: auto;
     }
     .card {
-      background: rgba(15, 23, 42, 0.94);
+      background: rgba(15, 23, 42, 0.95);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 24px;
-      padding: 28px 22px;
-      width: 90%;
-      max-width: 320px;
+      padding: 20px 18px;
+      width: 88%;
+      max-width: 330px;
+      max-height: 88vh;
+      overflow-y: auto;
       box-shadow: 0 24px 48px rgba(0, 0, 0, 0.7);
       display: flex;
       flex-direction: column;
@@ -153,24 +155,51 @@
       text-align: center;
       transform: scale(0.92);
       transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-sizing: border-box;
+    }
+    .card::-webkit-scrollbar {
+      width: 4px;
+    }
+    .card::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
     }
     .screen.active .card {
       transform: scale(1);
     }
     .card h2 {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 800;
-      margin-bottom: 16px;
+      margin: 0 0 12px 0;
       color: #ffffff;
+    }
+    .new-record-banner {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      animation: pulseRecord 1.5s infinite;
+    }
+    @keyframes pulseRecord {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(1.04); }
     }
     .score-box {
       display: flex;
       justify-content: space-around;
       width: 100%;
-      margin-bottom: 22px;
-      background: rgba(0, 0, 0, 0.3);
-      border-radius: 16px;
-      padding: 14px 10px;
+      margin-bottom: 12px;
+      background: rgba(0, 0, 0, 0.32);
+      border-radius: 14px;
+      padding: 10px 8px;
+      box-sizing: border-box;
     }
     .score-item {
       display: flex;
@@ -182,18 +211,140 @@
       color: #94a3b8;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
     .score-value {
-      font-size: 32px;
+      font-size: 28px;
       font-weight: 800;
       color: #ffffff;
     }
+    /* In-Game Leaderboard Card */
+    .leaderboard-box {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      text-align: left;
+      box-sizing: border-box;
+    }
+    .leaderboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .leaderboard-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .leaderboard-rank-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: rgba(59, 130, 246, 0.25);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+    }
+    .leaderboard-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 140px;
+      overflow-y: auto;
+      box-sizing: border-box;
+    }
+    .leaderboard-rows::-webkit-scrollbar {
+      width: 3px;
+    }
+    .leaderboard-rows::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 3px;
+    }
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      transition: all 0.2s;
+    }
+    .lb-row.current-player {
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .lb-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow: hidden;
+    }
+    .lb-pos {
+      font-size: 12px;
+      width: 18px;
+      text-align: center;
+      font-weight: 700;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+    .lb-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .lb-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 135px;
+    }
+    .lb-score {
+      font-weight: 800;
+      color: #f8fafc;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .top-badge-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fbbf24;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all 0.15s ease;
+      margin-bottom: 6px;
+    }
+    .top-badge-btn:active {
+      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.2);
+    }
     .btn {
       width: 100%;
-      padding: 13px 18px;
-      border-radius: 14px;
-      font-size: 15px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       border: none;
@@ -202,8 +353,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 6px;
+      margin-bottom: 8px;
     }
     .btn:active {
       transform: scale(0.97);
@@ -227,7 +378,10 @@
     <!-- Top Header HUD -->
     <div id="header-hud">
       <div id="title-block" style="display: flex; flex-direction: column; align-items: center;">
-        <span class="game-title">Flappy Pikmi</span>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="game-title">Flappy Pikmi</span>
+          <button id="btn-header-leaderboard" class="top-badge-btn" style="pointer-events: auto;">🏆 Топ</button>
+        </div>
         <div class="color-badge" id="player-badge">
           <span class="color-dot" id="badge-dot"></span>
           <span id="badge-text">Цвет аутфита</span>
@@ -247,7 +401,11 @@
     <!-- Game Over Screen -->
     <div id="gameover-screen" class="screen">
       <div class="card">
+        <div id="new-record-banner" class="new-record-banner" style="display: none;">
+          ✨ Новый личный рекорд! ✨
+        </div>
         <h2>Раунд окончен</h2>
+        
         <div class="score-box">
           <div class="score-item">
             <span class="score-label">Счёт</span>
@@ -258,8 +416,40 @@
             <span class="score-value" id="best-score">0</span>
           </div>
         </div>
+
+        <!-- Dynamic In-Game Results & Leaderboard Box -->
+        <div class="leaderboard-box">
+          <div class="leaderboard-header">
+            <div class="leaderboard-title">
+              <span>🏆 Топ вечеринки</span>
+            </div>
+            <div class="leaderboard-rank-pill" id="player-rank-pill">
+              #1 в топе
+            </div>
+          </div>
+          <div class="leaderboard-rows" id="leaderboard-rows">
+            <!-- Dynamic Rows -->
+          </div>
+        </div>
+
         <button class="btn btn-primary" id="btn-restart">🔄 Играть снова</button>
-        <button class="btn btn-secondary" id="btn-save-score">💾 Зафиксировать в боте</button>
+        <button class="btn btn-secondary" id="btn-save-score">💾 Зафиксировать рекорд в боте</button>
+      </div>
+    </div>
+
+    <!-- Full Leaderboard Modal -->
+    <div id="leaderboard-modal" class="screen">
+      <div class="card" style="max-height: 80vh;">
+        <h2 style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 20px;">
+          <span>🏆</span> <span>Турнирная таблица</span>
+        </h2>
+        <p style="font-size: 12px; color: #94a3b8; margin-top: -8px; margin-bottom: 12px;">
+          Результаты гостей коттеджа
+        </p>
+        <div class="leaderboard-rows" id="full-leaderboard-rows" style="max-height: 280px; width: 100%; margin-bottom: 14px;">
+          <!-- Full rows -->
+        </div>
+        <button class="btn btn-primary" id="btn-close-leaderboard">Закрыть</button>
       </div>
     </div>
   </div>
@@ -327,6 +517,22 @@
         gain.connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.26);
+      },
+      record() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.2, now + i * 0.07);
+          gain.gain.linearRampToValueAtTime(0.01, now + i * 0.07 + 0.18);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.2);
+        });
       }
     };
 
@@ -342,7 +548,7 @@
       'orange': { main: '#f97316', glow: '#fb923c', name: 'Оранжевый 🟠' }
     };
 
-    // Parse URL params for color
+    // Parse URL params for color, user details, and initial party leaderboard
     const urlParams = new URLSearchParams(window.location.search);
     let rawColor = (urlParams.get('color') || 'purple').toLowerCase();
     
@@ -361,6 +567,126 @@
     // Update UI badge
     document.getElementById('badge-dot').style.backgroundColor = currentPalette.main;
     document.getElementById('badge-text').innerText = currentPalette.name;
+
+    // Player & Tournament state
+    const rawNameParam = urlParams.get('name');
+    const playerName = (rawNameParam && rawNameParam !== 'Guest') ? decodeURIComponent(rawNameParam) : 'Гость';
+    const playerUid = urlParams.get('uid') || '';
+    const botUser = urlParams.get('bot') || 'tonkalandia_bot';
+    const urlBest = parseInt(urlParams.get('best') || '0', 10);
+    const localBest = parseInt(localStorage.getItem('flappy_pikmi_best') || '0', 10);
+    let bestScore = Math.max(urlBest, localBest);
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // In-game leaderboard state
+    let leaderboard = [];
+    try {
+      const topParam = urlParams.get('top');
+      if (topParam) {
+        leaderboard = JSON.parse(topParam);
+      }
+    } catch (e) {
+      console.warn('Не удалось распарсить топ из URL:', e);
+    }
+
+    let hasCurrentPlayer = false;
+    leaderboard = leaderboard.map(item => {
+      const isUser = Boolean(item.u || (playerName !== 'Гость' && item.n === playerName));
+      if (isUser) hasCurrentPlayer = true;
+      return {
+        name: item.n || item.name || 'Гость',
+        score: parseInt(item.s || item.score || 0, 10),
+        color: item.c || item.color || 'purple',
+        isCurrent: isUser
+      };
+    });
+
+    if (!hasCurrentPlayer) {
+      leaderboard.push({
+        name: playerName,
+        score: bestScore,
+        color: rawColor,
+        isCurrent: true
+      });
+    }
+
+    function sortLeaderboard() {
+      leaderboard.sort((a, b) => b.score - a.score);
+    }
+    sortLeaderboard();
+
+    function updateLeaderboard(newScore) {
+      const me = leaderboard.find(e => e.isCurrent);
+      if (me) {
+        me.score = Math.max(me.score, newScore);
+      }
+      sortLeaderboard();
+      renderLeaderboards();
+    }
+
+    function renderLeaderboards() {
+      const rowsContainer = document.getElementById('leaderboard-rows');
+      const fullContainer = document.getElementById('full-leaderboard-rows');
+      const rankPill = document.getElementById('player-rank-pill');
+
+      const myIndex = leaderboard.findIndex(e => e.isCurrent);
+      const myRank = myIndex !== -1 ? myIndex + 1 : 1;
+
+      if (rankPill) {
+        if (myRank === 1) rankPill.innerHTML = '🥇 1-е место в топе';
+        else if (myRank === 2) rankPill.innerHTML = '🥈 2-е место в топе';
+        else if (myRank === 3) rankPill.innerHTML = '🥉 3-е место в топе';
+        else rankPill.innerHTML = `#${myRank} место из ${leaderboard.length}`;
+      }
+
+      function buildRowHtml(entry, index) {
+        const rank = index + 1;
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`;
+        const pal = COLOR_PALETTES[entry.color] || COLOR_PALETTES['purple'];
+        const isMe = entry.isCurrent;
+        const nameLabel = isMe ? `${escapeHtml(entry.name)} (Ты)` : escapeHtml(entry.name);
+        return `
+          <div class="lb-row ${isMe ? 'current-player' : ''}">
+            <div class="lb-left">
+              <span class="lb-pos">${medal}</span>
+              <span class="lb-dot" style="background: ${pal.main}; box-shadow: 0 0 6px ${pal.glow};"></span>
+              <span class="lb-name">${nameLabel}</span>
+            </div>
+            <span class="lb-score">${entry.score}</span>
+          </div>
+        `;
+      }
+
+      // Mini leaderboard for Game Over card: up to 5 items
+      if (rowsContainer) {
+        let displayEntries = [];
+        if (leaderboard.length <= 5 || myIndex < 4) {
+          displayEntries = leaderboard.slice(0, 5).map((e, idx) => buildRowHtml(e, idx));
+        } else {
+          displayEntries = leaderboard.slice(0, 3).map((e, idx) => buildRowHtml(e, idx));
+          displayEntries.push(`
+            <div style="text-align: center; font-size: 11px; color: #64748b; padding: 2px 0;">• • •</div>
+          `);
+          displayEntries.push(buildRowHtml(leaderboard[myIndex], myIndex));
+        }
+        rowsContainer.innerHTML = displayEntries.join('');
+      }
+
+      // Full leaderboard modal
+      if (fullContainer) {
+        fullContainer.innerHTML = leaderboard.map((e, idx) => buildRowHtml(e, idx)).join('');
+      }
+    }
+    renderLeaderboards();
 
     // Canvas setup
     const canvas = document.getElementById('canvas');
@@ -381,7 +707,6 @@
     // Game variables
     let gameState = 'START'; // START, PLAYING, GAMEOVER
     let score = 0;
-    let bestScore = parseInt(localStorage.getItem('flappy_pikmi_best') || '0', 10);
     let frames = 0;
     let playFrames = 0;
     let particles = [];
@@ -720,11 +1045,13 @@
       if (saveBtn) {
         saveBtn.dataset.saved = 'false';
         saveBtn.disabled = false;
-        saveBtn.innerText = '💾 Зафиксировать в боте';
+        saveBtn.innerText = '💾 Зафиксировать рекорд в боте';
         saveBtn.style.opacity = '1';
       }
 
+      document.getElementById('new-record-banner').style.display = 'none';
       document.getElementById('gameover-screen').classList.remove('active');
+      document.getElementById('leaderboard-modal').classList.remove('active');
       document.getElementById('in-game-score').style.display = 'none';
       document.getElementById('title-block').style.display = 'flex';
       document.getElementById('start-hud').style.display = 'flex';
@@ -734,14 +1061,28 @@
       if (gameState === 'GAMEOVER') return;
       gameState = 'GAMEOVER';
       AudioEngine.hit();
-      if (tg && tg.HapticFeedback) {
-        tg.HapticFeedback.notificationOccurred('error');
-      }
 
+      const isNewBest = score > bestScore && score > 0;
       if (score > bestScore) {
         bestScore = score;
         localStorage.setItem('flappy_pikmi_best', bestScore.toString());
       }
+
+      if (isNewBest) {
+        AudioEngine.record();
+        if (tg && tg.HapticFeedback) {
+          tg.HapticFeedback.notificationOccurred('success');
+        }
+        document.getElementById('new-record-banner').style.display = 'inline-flex';
+      } else {
+        if (tg && tg.HapticFeedback) {
+          tg.HapticFeedback.notificationOccurred('error');
+        }
+        document.getElementById('new-record-banner').style.display = 'none';
+      }
+
+      // Update in-game leaderboard with current best score and re-render
+      updateLeaderboard(bestScore);
 
       document.getElementById('current-score').innerText = score;
       document.getElementById('best-score').innerText = bestScore;
@@ -750,7 +1091,7 @@
       if (saveBtn) {
         saveBtn.dataset.saved = 'false';
         saveBtn.disabled = false;
-        saveBtn.innerText = '💾 Зафиксировать в боте';
+        saveBtn.innerText = '💾 Зафиксировать рекорд в боте';
         saveBtn.style.opacity = '1';
       }
 
@@ -763,11 +1104,16 @@
     // Universal tap/click handler
     function handleAction(e) {
       if (e) {
-        // Ignore clicks on buttons inside modal
-        if (e.target && e.target.closest('button')) {
+        // Ignore clicks on buttons or inside cards
+        if (e.target && (e.target.closest('button') || e.target.closest('.card'))) {
           return;
         }
         e.preventDefault();
+      }
+
+      // Do nothing if full leaderboard modal is open
+      if (document.getElementById('leaderboard-modal').classList.contains('active')) {
+        return;
       }
 
       if (gameState === 'START') {
@@ -789,6 +1135,23 @@
     document.getElementById('btn-restart').addEventListener('click', (e) => {
       e.stopPropagation();
       resetToStart();
+    });
+
+    document.getElementById('btn-header-leaderboard').addEventListener('click', (e) => {
+      e.stopPropagation();
+      renderLeaderboards();
+      document.getElementById('leaderboard-modal').classList.add('active');
+    });
+
+    document.getElementById('btn-close-leaderboard').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('leaderboard-modal').classList.remove('active');
+    });
+
+    document.getElementById('leaderboard-modal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('leaderboard-modal')) {
+        document.getElementById('leaderboard-modal').classList.remove('active');
+      }
     });
 
     document.getElementById('btn-save-score').addEventListener('click', (e) => {

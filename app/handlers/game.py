@@ -54,7 +54,23 @@ async def build_game_keyboard(user_id: int, user: dict | None, bot=None) -> Inli
         except Exception:
             pass
 
-    game_url = f"{GAME_BASE_URL}?color={color_slug}&name={user_name}&bot={bot_username}"
+    user_best = await database.get_user_high_score(user_id) if user_id else 0
+    top_scores = await database.get_top_scores(limit=10)
+    compact_top = [
+        {
+            "n": p["full_name"],
+            "s": p["high_score"],
+            "c": get_color_slug(p.get("color", "")),
+            "u": bool(user_id and p.get("user_id") == user_id),
+        }
+        for p in top_scores
+    ]
+    top_param = quote(json.dumps(compact_top, ensure_ascii=False))
+
+    game_url = (
+        f"{GAME_BASE_URL}?color={color_slug}&name={user_name}&bot={bot_username}"
+        f"&best={user_best}&uid={user_id}&top={top_param}"
+    )
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
