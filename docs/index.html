@@ -716,6 +716,14 @@
       particles = [];
       bird.reset();
 
+      const saveBtn = document.getElementById('btn-save-score');
+      if (saveBtn) {
+        saveBtn.dataset.saved = 'false';
+        saveBtn.disabled = false;
+        saveBtn.innerText = '💾 Зафиксировать в боте';
+        saveBtn.style.opacity = '1';
+      }
+
       document.getElementById('gameover-screen').classList.remove('active');
       document.getElementById('in-game-score').style.display = 'none';
       document.getElementById('title-block').style.display = 'flex';
@@ -737,6 +745,14 @@
 
       document.getElementById('current-score').innerText = score;
       document.getElementById('best-score').innerText = bestScore;
+
+      const saveBtn = document.getElementById('btn-save-score');
+      if (saveBtn) {
+        saveBtn.dataset.saved = 'false';
+        saveBtn.disabled = false;
+        saveBtn.innerText = '💾 Зафиксировать в боте';
+        saveBtn.style.opacity = '1';
+      }
 
       // Small delay so player sees the collision before modal shows
       setTimeout(() => {
@@ -777,12 +793,42 @@
 
     document.getElementById('btn-save-score').addEventListener('click', (e) => {
       e.stopPropagation();
+      const saveBtn = document.getElementById('btn-save-score');
+      if (saveBtn.dataset.saved === 'true') return;
+      saveBtn.dataset.saved = 'true';
+      saveBtn.disabled = true;
+      saveBtn.innerText = '✅ Сохраняем в боте...';
+      saveBtn.style.opacity = '0.7';
+
+      const finalScore = Math.max(score, bestScore || 0);
+      const botUser = urlParams.get('bot') || 'tonkalandia_bot';
+      const deepLink = `https://t.me/${botUser}?start=score_${finalScore}`;
+
+      // 1. Native sendData (active if opened via KeyboardButton)
       if (tg && tg.sendData) {
-        tg.sendData(JSON.stringify({ score: score, best: bestScore }));
-        if (tg.close) tg.close();
-      } else {
-        alert(`Твой счёт: ${score}! Внутри Telegram этот результат автоматически отправится боту.`);
+        try {
+          tg.sendData(JSON.stringify({ score: finalScore, best: bestScore }));
+        } catch (err) {
+          console.warn('sendData error:', err);
+        }
       }
+
+      // 2. Deep-link fallback (active for Inline Buttons & standard browser)
+      if (tg && tg.openTelegramLink) {
+        try {
+          tg.openTelegramLink(deepLink);
+        } catch (err) {
+          console.warn('openTelegramLink error:', err);
+          window.location.href = deepLink;
+        }
+      } else {
+        window.location.href = deepLink;
+      }
+
+      // 3. Gracefully close WebApp so user returns directly to chat
+      setTimeout(() => {
+        if (tg && tg.close) tg.close();
+      }, 350);
     });
 
     // Start render loop

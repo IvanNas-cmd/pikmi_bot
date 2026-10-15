@@ -469,13 +469,13 @@ async def get_top_scores(limit: int = 10) -> List[Dict[str, Any]]:
         async with db.execute(
             """
             SELECT 
-                u.user_id,
-                u.full_name,
-                u.username,
-                u.color,
+                g.user_id,
+                COALESCE(u.full_name, 'Гость') as full_name,
+                COALESCE(u.username, '') as username,
+                COALESCE(u.color, '🟣') as color,
                 MAX(g.score) as high_score
             FROM game_scores g
-            JOIN users u ON g.user_id = u.user_id
+            LEFT JOIN users u ON g.user_id = u.user_id
             GROUP BY g.user_id
             ORDER BY high_score DESC
             LIMIT ?

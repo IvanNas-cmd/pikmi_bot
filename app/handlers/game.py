@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from urllib.parse import quote
 from aiogram import F, Router
 from aiogram.filters import Command
@@ -40,10 +41,20 @@ def get_color_slug(color_text: str) -> str:
     return "purple"
 
 
-async def build_game_keyboard(user_id: int, user: dict | None) -> InlineKeyboardMarkup:
+async def build_game_keyboard(user_id: int, user: dict | None, bot=None) -> InlineKeyboardMarkup:
     color_slug = get_color_slug(user["color"]) if user else "purple"
     user_name = quote(user["full_name"]) if user else "Guest"
-    game_url = f"{GAME_BASE_URL}?color={color_slug}&name={user_name}"
+
+    bot_username = "tonkalandia_bot"
+    if bot:
+        try:
+            bot_info = await bot.get_me()
+            if bot_info and bot_info.username:
+                bot_username = bot_info.username
+        except Exception:
+            pass
+
+    game_url = f"{GAME_BASE_URL}?color={color_slug}&name={user_name}&bot={bot_username}"
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -53,6 +64,37 @@ async def build_game_keyboard(user_id: int, user: dict | None) -> InlineKeyboard
     )
 
 
+async def process_user_score(
+    user_id: int,
+    username: str | None,
+    score: int,
+    bot,
+    target_message: Message,
+) -> None:
+    score = min(max(0, score), 5000)
+    result = await database.save_game_score(user_id, score)
+    user = await database.get_user(user_id, username)
+    keyboard = await build_game_keyboard(user_id, user, bot)
+
+    if result["is_new_best"]:
+        text = (
+            "🎉 **Новый личный рекорд в Flappy Pikmi!**\n\n"
+            f"Ты набрал(а): **{score}** очков! 🏆\n"
+            f"Текущее место в общем зачёте: **#{result['rank']}**"
+        )
+    else:
+        text = (
+            "🎮 **Раунд завершён!**\n\n"
+            f"Счёт за раунд: **{score}**\n"
+            f"Твой рекорд: **{result['new_best']}** (место: #{result['rank']})"
+        )
+
+    if not user:
+        text += "\n\n💡 _Ты ещё не выбрал(а) цвет для коттеджа! Нажми /start, чтобы пройти распределение._"
+
+    await target_message.answer(text, reply_markup=keyboard, parse_mode="Markdown")
+
+
 @game_router.message(Command("game", "play", "flappy"))
 @game_router.message(F.text.casefold().in_(["игра", "играть", "флаппи", "flappy"]))
 async def game_command_handler(message: Message) -> None:
@@ -60,7 +102,7 @@ async def game_command_handler(message: Message) -> None:
     high_score = await database.get_user_high_score(message.from_user.id)
 
     color_display = user["color"] if user else "Случайный 🟣"
-    keyboard = await build_game_keyboard(message.from_user.id, user)
+    keyboard = await build_game_keyboard(message.from_user.id, user, message.bot)
 
     text = (
         "🎮 **Flappy Pikmi**\n\n"
@@ -78,7 +120,7 @@ async def open_game_callback(callback: CallbackQuery) -> None:
     user = await database.get_user(callback.from_user.id, callback.from_user.username)
     high_score = await database.get_user_high_score(callback.from_user.id)
     color_display = user["color"] if user else "Случайный 🟣"
-    keyboard = await build_game_keyboard(callback.from_user.id, user)
+    keyboard = await build_game_keyboard(callback.from_user.id, user, callback.bot)
 
     text = (
         "🎮 **Flappy Pikmi**\n\n"
@@ -91,9 +133,19 @@ async def open_game_callback(callback: CallbackQuery) -> None:
         await callback.message.answer(text, reply_markup=keyboard, parse_mode="Markdown")
 
 
+@game_router.message(F.text.regexp(r"^/start(?:@\w+)?\s+score_(\d+)"))
+async def start_score_handler(message: Message) -> None:
+    """Handles deep link start parameter /start score_<N> sent when user taps save score in WebApp."""
+    match = re.search(r"score_(\d+)", message.text or "")
+    if not match:
+        return
+    score = int(match.group(1))
+    await process_user_score(message.from_user.id, message.from_user.username, score, message.bot, message)
+
+
 @game_router.message(F.web_app_data)
 async def web_app_data_handler(message: Message) -> None:
-    """Handles game scores sent from the Telegram WebApp."""
+    """Handles game scores sent natively from Telegram WebApp (e.g. keyboard buttons)."""
     raw_data = message.web_app_data.data
     try:
         data = json.loads(raw_data)
@@ -102,24 +154,7 @@ async def web_app_data_handler(message: Message) -> None:
         logger.warning(f"Не удалось распарсить данные WebApp: {e}")
         return
 
-    result = await database.save_game_score(message.from_user.id, score)
-    user = await database.get_user(message.from_user.id, message.from_user.username)
-    keyboard = await build_game_keyboard(message.from_user.id, user)
-
-    if result["is_new_best"]:
-        text = (
-            "🎉 **Новый личный рекорд в Flappy Pikmi!**\n\n"
-            f"Ты набрал(а): **{score}** очков! 🏆\n"
-            f"Текущее место в общем зачёте: **#{result['rank']}**"
-        )
-    else:
-        text = (
-            "🎮 **Раунд завершён!**\n\n"
-            f"Счёт за раунд: **{score}**\n"
-            f"Твой рекорд: **{result['new_best']}** (место: #{result['rank']})"
-        )
-
-    await message.answer(text, reply_markup=keyboard, parse_mode="Markdown")
+    await process_user_score(message.from_user.id, message.from_user.username, score, message.bot, message)
 
 
 @game_router.message(Command("top", "leaderboard", "records"))
@@ -127,7 +162,7 @@ async def web_app_data_handler(message: Message) -> None:
 async def top_command_handler(message: Message) -> None:
     text = await format_leaderboard_text()
     user = await database.get_user(message.from_user.id, message.from_user.username)
-    keyboard = await build_game_keyboard(message.from_user.id, user)
+    keyboard = await build_game_keyboard(message.from_user.id, user, message.bot)
     await message.answer(text, reply_markup=keyboard, parse_mode="Markdown")
 
 
@@ -136,7 +171,7 @@ async def game_top_callback(callback: CallbackQuery) -> None:
     await callback.answer()
     text = await format_leaderboard_text()
     user = await database.get_user(callback.from_user.id, callback.from_user.username)
-    keyboard = await build_game_keyboard(callback.from_user.id, user)
+    keyboard = await build_game_keyboard(callback.from_user.id, user, callback.bot)
     if callback.message:
         await callback.message.answer(text, reply_markup=keyboard, parse_mode="Markdown")
 
@@ -155,7 +190,8 @@ async def format_leaderboard_text() -> str:
     for idx, player in enumerate(top, 1):
         medal = medals[idx - 1] if idx <= 3 else f"{idx}."
         name = player["full_name"]
-        uname = player["username"]
+        raw_uname = player.get("username", "")
+        uname_display = f" (@{raw_uname.lstrip('@')})" if raw_uname else ""
         score = player["high_score"]
         # Extract color emoji if present
         color_emoji = ""
@@ -164,6 +200,6 @@ async def format_leaderboard_text() -> str:
                 color_emoji = f" {symbol}"
                 break
 
-        lines.append(f"{medal} **{name}** ({uname}) — **{score}**{color_emoji}")
+        lines.append(f"{medal} **{name}**{uname_display} — **{score}**{color_emoji}")
 
     return "\n".join(lines)
