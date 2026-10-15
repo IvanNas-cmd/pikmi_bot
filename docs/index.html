@@ -18,7 +18,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0f172a;
+      background: #090d16;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: #fff;
     }
@@ -26,9 +26,7 @@
       position: relative;
       width: 100%;
       height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      overflow: hidden;
       background: #090d16;
     }
     canvas {
@@ -36,7 +34,89 @@
       width: 100%;
       height: 100%;
     }
-    /* Overlay screens */
+    /* Top Header HUD */
+    #header-hud {
+      position: absolute;
+      top: 18px;
+      left: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.25s ease;
+    }
+    .game-title {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #ffffff 40%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .color-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    .color-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    #in-game-score {
+      font-size: 48px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+      margin-top: 6px;
+      display: none;
+    }
+    /* Start Prompt at bottom (Leaves bird 100% visible in center!) */
+    #start-hud {
+      position: absolute;
+      bottom: 65px;
+      left: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 10;
+      animation: pulseTap 1.8s infinite ease-in-out;
+    }
+    .tap-bubble {
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 28px;
+      padding: 10px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #f1f5f9;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    @keyframes pulseTap {
+      0%, 100% { transform: translateY(0); opacity: 0.85; }
+      50% { transform: translateY(-8px); opacity: 1; }
+    }
+    /* Game Over Modal Screen */
     .screen {
       position: absolute;
       top: 0;
@@ -44,73 +124,53 @@
       width: 100%;
       height: 100%;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      pointer-events: none;
       padding: 20px;
-      text-align: center;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
     }
     .screen.active {
+      opacity: 1;
       pointer-events: auto;
     }
     .card {
-      background: rgba(15, 23, 42, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 24px;
-      padding: 28px 24px;
+      padding: 28px 22px;
       width: 90%;
-      max-width: 340px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      max-width: 320px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.7);
       display: flex;
       flex-direction: column;
       align-items: center;
-      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      text-align: center;
+      transform: scale(0.92);
+      transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
-    @keyframes popIn {
-      0% { transform: scale(0.85); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
+    .screen.active .card {
+      transform: scale(1);
     }
-    h1 {
-      font-size: 28px;
+    .card h2 {
+      font-size: 24px;
       font-weight: 800;
-      margin-bottom: 8px;
-      background: linear-gradient(135deg, #fff 30%, #94a3b8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .subtitle {
-      font-size: 14px;
-      color: #94a3b8;
-      margin-bottom: 20px;
-    }
-    .color-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 14px;
-      border-radius: 20px;
-      background: rgba(255, 255, 255, 0.08);
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    .color-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
+      margin-bottom: 16px;
+      color: #ffffff;
     }
     .score-box {
       display: flex;
       justify-content: space-around;
       width: 100%;
-      margin: 16px 0 24px 0;
-      background: rgba(0, 0, 0, 0.25);
+      margin-bottom: 22px;
+      background: rgba(0, 0, 0, 0.3);
       border-radius: 16px;
-      padding: 14px;
+      padding: 14px 10px;
     }
     .score-item {
       display: flex;
@@ -118,20 +178,20 @@
       align-items: center;
     }
     .score-label {
-      font-size: 12px;
+      font-size: 11px;
       color: #94a3b8;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       margin-bottom: 4px;
     }
     .score-value {
-      font-size: 28px;
+      font-size: 32px;
       font-weight: 800;
-      color: #fff;
+      color: #ffffff;
     }
     .btn {
       width: 100%;
-      padding: 14px 20px;
+      padding: 13px 18px;
       border-radius: 14px;
       font-size: 15px;
       font-weight: 700;
@@ -144,44 +204,19 @@
       justify-content: center;
       gap: 8px;
       margin-bottom: 10px;
-      text-decoration: none;
     }
     .btn:active {
       transform: scale(0.97);
     }
     .btn-primary {
       background: #3b82f6;
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.45);
     }
     .btn-secondary {
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.08);
       color: #e2e8f0;
       border: 1px solid rgba(255, 255, 255, 0.15);
-    }
-    .tap-hint {
-      position: absolute;
-      bottom: 60px;
-      font-size: 15px;
-      color: rgba(255, 255, 255, 0.7);
-      letter-spacing: 0.5px;
-      animation: pulse 1.5s infinite ease-in-out;
-      pointer-events: none;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 0.4; transform: translateY(0); }
-      50% { opacity: 0.9; transform: translateY(-4px); }
-    }
-    #in-game-score {
-      position: absolute;
-      top: 24px;
-      font-size: 42px;
-      font-weight: 900;
-      color: #ffffff;
-      text-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-      pointer-events: none;
-      z-index: 10;
-      display: none;
     }
   </style>
 </head>
@@ -189,26 +224,30 @@
   <div id="game-container">
     <canvas id="canvas"></canvas>
 
-    <div id="in-game-score">0</div>
-
-    <!-- Start Screen -->
-    <div id="start-screen" class="screen active">
-      <div class="card">
-        <h1>Flappy Pikmi</h1>
-        <div class="subtitle">Коттеджная аркада</div>
+    <!-- Top Header HUD -->
+    <div id="header-hud">
+      <div id="title-block" style="display: flex; flex-direction: column; align-items: center;">
+        <span class="game-title">Flappy Pikmi</span>
         <div class="color-badge" id="player-badge">
           <span class="color-dot" id="badge-dot"></span>
           <span id="badge-text">Цвет аутфита</span>
         </div>
-        <button class="btn btn-primary" id="btn-start">Начать игру</button>
       </div>
-      <div class="tap-hint">Тапни в любое место, чтобы взлететь</div>
+      <div id="in-game-score">0</div>
+    </div>
+
+    <!-- Start Instruction HUD (Leaves bird fully visible!) -->
+    <div id="start-hud">
+      <div class="tap-bubble">
+        <span>👆</span>
+        <span>Тапни в любое место, чтобы лететь</span>
+      </div>
     </div>
 
     <!-- Game Over Screen -->
     <div id="gameover-screen" class="screen">
       <div class="card">
-        <h1>Раунд окончен</h1>
+        <h2>Раунд окончен</h2>
         <div class="score-box">
           <div class="score-item">
             <span class="score-label">Счёт</span>
@@ -219,8 +258,8 @@
             <span class="score-value" id="best-score">0</span>
           </div>
         </div>
-        <button class="btn btn-primary" id="btn-save-score">💾 Зафиксировать в боте</button>
-        <button class="btn btn-secondary" id="btn-restart">🔄 Играть снова</button>
+        <button class="btn btn-primary" id="btn-restart">🔄 Играть снова</button>
+        <button class="btn btn-secondary" id="btn-save-score">💾 Зафиксировать в боте</button>
       </div>
     </div>
   </div>
@@ -235,7 +274,7 @@
       if (tg.setBackgroundColor) tg.setBackgroundColor('#090d16');
     }
 
-    // Audio synthesizer (no external assets)
+    // Audio synthesizer
     const AudioEngine = {
       ctx: null,
       init() {
@@ -307,7 +346,6 @@
     const urlParams = new URLSearchParams(window.location.search);
     let rawColor = (urlParams.get('color') || 'purple').toLowerCase();
     
-    // Map cyrillic names if present
     if (rawColor.includes('красн') || rawColor.includes('red')) rawColor = 'red';
     else if (rawColor.includes('син') || rawColor.includes('blue')) rawColor = 'blue';
     else if (rawColor.includes('зел') || rawColor.includes('green')) rawColor = 'green';
@@ -345,20 +383,21 @@
     let score = 0;
     let bestScore = parseInt(localStorage.getItem('flappy_pikmi_best') || '0', 10);
     let frames = 0;
+    let playFrames = 0;
     let particles = [];
 
     // Bird configuration
     const bird = {
-      x: 80,
+      x: 90,
       y: 200,
-      radius: 17,
+      radius: 19,
       velocity: 0,
       gravity: 0.28,
-      jumpForce: -6.2,
+      jumpForce: -6.4,
       rotation: 0,
       wingCycle: 0,
       reset() {
-        this.x = Math.min(width * 0.24, 100);
+        this.x = Math.max(70, Math.min(width * 0.26, 110));
         this.y = height * 0.44;
         this.velocity = 0;
         this.rotation = 0;
@@ -370,7 +409,6 @@
         if (tg && tg.HapticFeedback) {
           tg.HapticFeedback.impactOccurred('light');
         }
-        // Spawn jump particles
         for (let i = 0; i < 5; i++) {
           particles.push({
             x: this.x - 8,
@@ -392,7 +430,7 @@
         if (this.velocity < 0) {
           this.rotation = -0.32;
         } else {
-          this.rotation = Math.min(Math.PI / 2.8, (this.velocity / 12));
+          this.rotation = Math.min(Math.PI / 2.6, (this.velocity / 11));
         }
 
         // Floor collision
@@ -411,9 +449,20 @@
         ctx.translate(this.x, this.y);
         ctx.rotate(this.rotation);
 
+        // Soft aura ring on START state
+        if (gameState === 'START') {
+          ctx.beginPath();
+          ctx.arc(0, 0, this.radius + 6 + Math.sin(frames * 0.1) * 3, 0, Math.PI * 2);
+          ctx.strokeStyle = currentPalette.glow;
+          ctx.lineWidth = 1.5;
+          ctx.globalAlpha = 0.5 + Math.sin(frames * 0.1) * 0.3;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
         // Outer glow
         ctx.shadowColor = currentPalette.glow;
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 14;
 
         // Main body
         ctx.beginPath();
@@ -431,36 +480,36 @@
 
         // Eye
         ctx.beginPath();
-        ctx.arc(7, -4, 5.5, 0, Math.PI * 2);
+        ctx.arc(8, -5, 6, 0, Math.PI * 2);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
 
         // Pupil
         ctx.beginPath();
-        ctx.arc(8.5, -4, 2.4, 0, Math.PI * 2);
+        ctx.arc(9.5, -5, 2.6, 0, Math.PI * 2);
         ctx.fillStyle = '#0f172a';
         ctx.fill();
 
         // Eye highlight
         ctx.beginPath();
-        ctx.arc(9.5, -5.2, 1, 0, Math.PI * 2);
+        ctx.arc(10.5, -6.2, 1.2, 0, Math.PI * 2);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
 
         // Beak
         ctx.beginPath();
-        ctx.moveTo(11, -1);
-        ctx.lineTo(21, 2);
-        ctx.lineTo(11, 6);
+        ctx.moveTo(13, -2);
+        ctx.lineTo(24, 2);
+        ctx.lineTo(13, 7);
         ctx.closePath();
         ctx.fillStyle = '#fbbf24';
         ctx.fill();
 
         // Flapping Wing
-        const wingYOffset = Math.sin(this.wingCycle) * 3;
+        const wingYOffset = Math.sin(this.wingCycle) * 3.5;
         ctx.beginPath();
-        ctx.ellipse(-6, 2 + wingYOffset, 8, 5, -0.2, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.ellipse(-7, 2 + wingYOffset, 9, 6, -0.2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
         ctx.fill();
 
         ctx.restore();
@@ -469,12 +518,12 @@
 
     // Pipes (party pillars)
     let pipes = [];
-    const pipeWidth = 56;
-    const pipeGap = 160; // Fair, enjoyable party gap
-    const pipeSpeed = 2.4;
+    const pipeWidth = 58;
+    const pipeGap = 165; // Fair, comfortable party gap
+    const pipeSpeed = 2.2;
 
     function spawnPipe() {
-      const minHeight = 60;
+      const minHeight = 65;
       const maxHeight = height - 40 - pipeGap - minHeight;
       const topHeight = minHeight + Math.random() * (maxHeight - minHeight);
       pipes.push({
@@ -486,7 +535,9 @@
     }
 
     function updatePipes() {
-      if (frames % 105 === 0) {
+      playFrames++;
+      // Grace period: first pipe spawns after 90 frames (~1.5s of clear runway)
+      if (playFrames > 90 && (playFrames - 90) % 115 === 0) {
         spawnPipe();
       }
 
@@ -507,19 +558,19 @@
 
         // Collision detection
         if (
-          bird.x + bird.radius - 3 > p.x &&
-          bird.x - bird.radius + 3 < p.x + pipeWidth
+          bird.x + bird.radius - 4 > p.x &&
+          bird.x - bird.radius + 4 < p.x + pipeWidth
         ) {
           if (
-            bird.y - bird.radius + 3 < p.top ||
-            bird.y + bird.radius - 3 > p.bottom
+            bird.y - bird.radius + 4 < p.top ||
+            bird.y + bird.radius - 4 > p.bottom
           ) {
             endGame();
           }
         }
 
         // Remove off-screen pipes
-        if (p.x + pipeWidth < -10) {
+        if (p.x + pipeWidth < -15) {
           pipes.splice(i, 1);
         }
       }
@@ -625,29 +676,50 @@
         updateParticles();
       } else if (gameState === 'START') {
         // Gentle hover animation on start screen
-        bird.y = height * 0.44 + Math.sin(frames * 0.08) * 6;
+        bird.y = height * 0.44 + Math.sin(frames * 0.07) * 8;
+        bird.wingCycle += 0.12;
       }
 
       bird.draw();
       requestAnimationFrame(loop);
     }
 
+    // Set initial bird position
+    bird.reset();
+
     function startGame() {
       AudioEngine.init();
       score = 0;
-      frames = 0;
+      playFrames = 0;
       pipes = [];
       particles = [];
       bird.reset();
       gameState = 'PLAYING';
 
-      document.getElementById('start-screen').classList.remove('active');
+      // Hide start prompt, show in-game score
+      document.getElementById('start-hud').style.display = 'none';
+      document.getElementById('title-block').style.display = 'none';
       document.getElementById('gameover-screen').classList.remove('active');
+
       const scoreEl = document.getElementById('in-game-score');
       scoreEl.innerText = '0';
       scoreEl.style.display = 'block';
 
       bird.flap();
+    }
+
+    function resetToStart() {
+      gameState = 'START';
+      score = 0;
+      playFrames = 0;
+      pipes = [];
+      particles = [];
+      bird.reset();
+
+      document.getElementById('gameover-screen').classList.remove('active');
+      document.getElementById('in-game-score').style.display = 'none';
+      document.getElementById('title-block').style.display = 'flex';
+      document.getElementById('start-hud').style.display = 'flex';
     }
 
     function endGame() {
@@ -663,20 +735,25 @@
         localStorage.setItem('flappy_pikmi_best', bestScore.toString());
       }
 
-      document.getElementById('in-game-score').style.display = 'none';
       document.getElementById('current-score').innerText = score;
       document.getElementById('best-score').innerText = bestScore;
-      document.getElementById('gameover-screen').classList.add('active');
+
+      // Small delay so player sees the collision before modal shows
+      setTimeout(() => {
+        document.getElementById('gameover-screen').classList.add('active');
+      }, 350);
     }
 
-    // Input handlers
+    // Universal tap/click handler
     function handleAction(e) {
       if (e) {
-        // Prevent accidental scrolling
-        if (e.target.tagName !== 'BUTTON') {
-          e.preventDefault();
+        // Ignore clicks on buttons inside modal
+        if (e.target && e.target.closest('button')) {
+          return;
         }
+        e.preventDefault();
       }
+
       if (gameState === 'START') {
         startGame();
       } else if (gameState === 'PLAYING') {
@@ -684,14 +761,8 @@
       }
     }
 
-    window.addEventListener('touchstart', (e) => {
-      if (e.target.tagName !== 'BUTTON') handleAction(e);
-    }, { passive: false });
-
-    window.addEventListener('mousedown', (e) => {
-      if (e.target.tagName !== 'BUTTON') handleAction(e);
-    });
-
+    window.addEventListener('touchstart', handleAction, { passive: false });
+    window.addEventListener('mousedown', handleAction);
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space' || e.code === 'ArrowUp') {
         handleAction(e);
@@ -699,14 +770,9 @@
     });
 
     // UI Buttons
-    document.getElementById('btn-start').addEventListener('click', (e) => {
-      e.stopPropagation();
-      startGame();
-    });
-
     document.getElementById('btn-restart').addEventListener('click', (e) => {
       e.stopPropagation();
-      startGame();
+      resetToStart();
     });
 
     document.getElementById('btn-save-score').addEventListener('click', (e) => {
@@ -719,7 +785,7 @@
       }
     });
 
-    // Start loop
+    // Start render loop
     loop();
   </script>
 </body>
