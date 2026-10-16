@@ -1,6 +1,7 @@
 import json
 import logging
 import re
+import time
 from urllib.parse import quote
 from aiogram import F, Router
 from aiogram.filters import Command
@@ -68,8 +69,9 @@ async def build_game_keyboard(user_id: int, user: dict | None, bot=None) -> Inli
     ]
     top_param = quote(json.dumps(compact_top, ensure_ascii=False))
 
+    cache_buster = int(time.time())
     game_url = (
-        f"{GAME_BASE_URL}?color={color_slug}&name={user_name}&bot={bot_username}"
+        f"{GAME_BASE_URL}?v={cache_buster}&color={color_slug}&name={user_name}&bot={bot_username}"
         f"&best={user_best}&uid={user_id}&top={top_param}"
     )
 
