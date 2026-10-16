@@ -90,24 +90,24 @@ async def start_handler(message: Message, state: FSMContext) -> None:
     if user:
         await message.answer(
             f"Привет, {user['full_name']}!\n\n"
-            "Ты уже прошёл(ла) распределение на наш ПИкми коттедж!\n\n"
+            "Ты уже прошёл(ла) распределение на PAILETTE party.\n\n"
             f"Твой цвет аутфита: **{user['color']}**\n"
             f"Telegram: {user['username']}\n\n"
-            "Напоминаем: цвет выбирается **только один раз** и изменению не подлежит.\n"
-            "Готовь бомбический образ!",
+            "Напоминаем: цвет закреплён и изменению не подлежит. Готовь образ под свой цвет!",
             reply_markup=get_registered_user_keyboard(),
             parse_mode="Markdown",
         )
         return
 
     await message.answer(
-        "Привет! Добро пожаловать на наш ПИкми коттедж!\n\n"
-        "Я ПИкми бот и я помогу тебе выбрать цвет для твоего аутфита, чтобы ты прошёл легит-чек.\n\n"
+        "Добро пожаловать на PAILETTE party!\n\n"
+        "Этот бот поможет тебе определить цвет аутфита для прохождения легит-чека на вечеринку.\n\n"
         "**Важно:**\n"
-        "• Цвет выбирается абсолютно случайно 🎲\n"
-        "• Выбор делается **только один раз**, поменять цвет будет нельзя!\n\n"
-        "Перед выбором цвета нужно указать ФИО и Telegram-юзернейм.\n\n"
-        "Нажми кнопку ниже, чтобы начать!",
+        "• Цвет выбирается случайно\n"
+        "• Выбор делается один раз, поменять цвет будет нельзя\n"
+        "• Все гости твоего цвета объединяются в один клан\n\n"
+        "Перед распределением нужно указать Фамилию, Имя и Telegram-юзернейм.\n\n"
+        "Нажми кнопку ниже, чтобы начать:",
         reply_markup=get_start_keyboard(),
         parse_mode="Markdown",
     )
@@ -147,7 +147,7 @@ async def start_reg_callback(callback: CallbackQuery, state: FSMContext) -> None
         await callback.answer()
         if callback.message:
             await callback.message.edit_text(
-                f"Ты уже выбрал(а) свой цвет для коттеджа: **{user['color']}**!\n\n"
+                f"Ты уже выбрал(а) свой цвет для PAILETTE party: **{user['color']}**!\n\n"
                 "Менять цвет нельзя. Готовь образ!",
                 reply_markup=get_registered_user_keyboard(),
                 parse_mode="Markdown",
@@ -171,7 +171,7 @@ async def color_command_handler(message: Message, state: FSMContext) -> None:
 
     if user:
         await message.answer(
-            f"Твой цвет аутфита на коттедж: **{user['color']}**!\n"
+            f"Твой цвет аутфита на PAILETTE party: **{user['color']}**\n"
             f"ФИО: {user['full_name']}\n"
             f"Telegram: {user['username']}\n\n"
             "Менять цвет нельзя. Готовь образ!",
@@ -354,7 +354,7 @@ async def finalize_registration(
     existing_user = await database.get_user(user_id, username)
     if existing_user:
         text = (
-            f"Ты уже выбрал(а) свой цвет для коттеджа: **{existing_user['color']}**!\n\n"
+            f"Ты уже выбрал(а) свой цвет для PAILETTE party: **{existing_user['color']}**!\n\n"
             "Менять цвет нельзя. Готовь образ!"
         )
         if message:
@@ -402,12 +402,12 @@ async def finalize_registration(
     )
 
     response_text = (
-        "**Легит-чек пройден! Цвет выбран!**\n\n"
+        "**Легит-чек пройден! Цвет выбран.**\n\n"
         f"ФИО: {full_name}\n"
         f"Telegram: {username}\n"
-        f"Твой цвет аутфита на коттедж: **{chosen_color}**\n\n"
-        "Цвет зафиксирован и больше не меняется!\n"
-        "Готовь стильный образ под свой цвет. До встречи на коттедже!"
+        f"Твой цвет аутфита на PAILETTE party: **{chosen_color}**\n\n"
+        "Цвет зафиксирован и больше не меняется.\n"
+        "Готовь образ под свой цвет. До встречи на PAILETTE party!"
     )
 
     if message:
@@ -426,10 +426,10 @@ async def stats_command_handler(message: Message) -> None:
     total = stats["total"]
 
     if total == 0:
-        await message.answer("Пока никто не зарегистрировался на коттедж.")
+        await message.answer("Пока никто не зарегистрировался на PAILETTE party.")
         return
 
-    lines = [f"📊 **Статистика участников коттеджа:**\nВсего зарегистрировано: **{total}** чел.\n"]
+    lines = [f"**Статистика участников PAILETTE party:**\nВсего зарегистрировано: **{total}** чел.\n"]
     for color, count in stats["colors"].items():
         lines.append(f"• {color}: **{count}** чел.")
 
@@ -459,11 +459,11 @@ async def export_command_handler(message: Message) -> None:
 
     # Encode with UTF-8 BOM so Excel opens it with proper Cyrillic encoding
     csv_bytes = output.getvalue().encode("utf-8-sig")
-    document = BufferedInputFile(csv_bytes, filename="pikmi_cottage_guests.csv")
+    document = BufferedInputFile(csv_bytes, filename="pailette_party_guests.csv")
 
     await message.answer_document(
         document=document,
-        caption=f"Список участников коттеджа (всего: {len(users)} чел.)"
+        caption=f"Список участников PAILETTE party (всего: {len(users)} чел.)"
     )
 
 

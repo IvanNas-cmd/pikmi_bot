@@ -75,7 +75,7 @@ async def admin_panel_handler(message: Message) -> None:
         return
 
     text = (
-        "**Панель управления коттеджем**\n\n"
+        "**Панель управления PAILETTE party**\n\n"
         "Здесь ты можешь отслеживать регистрацию и управлять участниками:\n\n"
         "• `/stats` — общая статистика и распределение по цветам\n"
         "• `/export` — скачать `.csv` файл для Excel\n"
@@ -98,7 +98,7 @@ async def callback_admin_stats(callback: CallbackQuery) -> None:
     total = stats["total"]
 
     if total == 0:
-        await callback.message.answer("Пока никто не зарегистрировался на коттедж.")
+        await callback.message.answer("Пока никто не зарегистрировался на PAILETTE party.")
         return
 
     lines = [f"**Статистика участников:**\nВсего зарегистрировано: **{total}** чел.\n"]
@@ -176,11 +176,11 @@ async def callback_admin_export(callback: CallbackQuery) -> None:
         writer.writerow([u["user_id"], u["full_name"], u["username"], u["color"], u["created_at"]])
 
     csv_bytes = output.getvalue().encode("utf-8-sig")
-    document = BufferedInputFile(csv_bytes, filename="pikmi_cottage_guests.csv")
+    document = BufferedInputFile(csv_bytes, filename="pailette_party_guests.csv")
 
     await callback.message.answer_document(
         document=document,
-        caption=f"Список участников коттеджа (всего: {len(users)} чел.)",
+        caption=f"Список участников PAILETTE party (всего: {len(users)} чел.)",
     )
 
 
@@ -264,7 +264,7 @@ async def broadcast_handler(message: Message) -> None:
         try:
             await message.bot.send_message(
                 chat_id=u["user_id"],
-                text=f"**Объявление от организаторов коттеджа:**\n\n{broadcast_text}",
+                text=f"**Объявление от организаторов PAILETTE party:**\n\n{broadcast_text}",
                 parse_mode="Markdown",
             )
             sent_count += 1
@@ -274,7 +274,7 @@ async def broadcast_handler(message: Message) -> None:
             try:
                 await message.bot.send_message(
                     chat_id=u["user_id"],
-                    text=f"**Объявление от организаторов коттеджа:**\n\n{broadcast_text}",
+                    text=f"**Объявление от организаторов PAILETTE party:**\n\n{broadcast_text}",
                     parse_mode="Markdown",
                 )
                 sent_count += 1

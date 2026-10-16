@@ -107,7 +107,7 @@ async def process_user_score(
         )
 
     if not user:
-        text += "\n\n💡 _Ты ещё не выбрал(а) цвет для коттеджа! Нажми /start, чтобы пройти распределение._"
+        text += "\n\n_Ты ещё не выбрал(а) цвет для PAILETTE party. Нажми /start, чтобы пройти распределение._"
 
     await target_message.answer(text, reply_markup=keyboard, parse_mode="Markdown")
 
@@ -122,10 +122,10 @@ async def game_command_handler(message: Message) -> None:
     keyboard = await build_game_keyboard(message.from_user.id, user, message.bot)
 
     text = (
-        "🎮 **Flappy Pikmi**\n\n"
-        "Уворачивайся от колонн коттеджа! Твоя птичка окрашена в твой цвет аутфита: "
+        "**Flappy Pikmi**\n\n"
+        "Уворачивайся от колонн на PAILETTE party! Твоя птичка окрашена в твой цвет аутфита: "
         f"**{color_display}**.\n\n"
-        f"🏆 Твой лучший рекорд: **{high_score}** очков.\n\n"
+        f"Твой лучший рекорд: **{high_score}** очков.\n\n"
         "Нажми кнопку ниже, чтобы начать раунд:"
     )
     await message.answer(text, reply_markup=keyboard, parse_mode="Markdown")
@@ -140,10 +140,10 @@ async def open_game_callback(callback: CallbackQuery) -> None:
     keyboard = await build_game_keyboard(callback.from_user.id, user, callback.bot)
 
     text = (
-        "🎮 **Flappy Pikmi**\n\n"
-        "Уворачивайся от колонн коттеджа! Твоя птичка окрашена в твой цвет аутфита: "
+        "**Flappy Pikmi**\n\n"
+        "Уворачивайся от колонн на PAILETTE party! Твоя птичка окрашена в твой цвет аутфита: "
         f"**{color_display}**.\n\n"
-        f"🏆 Твой лучший рекорд: **{high_score}** очков.\n\n"
+        f"Твой лучший рекорд: **{high_score}** очков.\n\n"
         "Нажми кнопку ниже, чтобы начать раунд:"
     )
     if callback.message:
@@ -197,12 +197,12 @@ async def format_leaderboard_text() -> str:
     top = await database.get_top_scores(limit=10)
     if not top:
         return (
-            "🏆 **Таблица рекордов Flappy Pikmi**\n\n"
+            "**Таблица рекордов PAILETTE party**\n\n"
             "Пока никто не сыграл! Запусти игру и стань первым в списке."
         )
 
     medals = ["🥇", "🥈", "🥉"]
-    lines = ["🏆 **Топ игроков Flappy Pikmi:**\n"]
+    lines = ["**Топ игроков PAILETTE party:**\n"]
 
     for idx, player in enumerate(top, 1):
         medal = medals[idx - 1] if idx <= 3 else f"{idx}."
