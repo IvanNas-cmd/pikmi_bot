@@ -433,7 +433,6 @@
         </div>
 
         <button class="btn btn-primary" id="btn-restart">🔄 Играть снова</button>
-        <button class="btn btn-secondary" id="btn-save-score">💾 Зафиксировать рекорд в боте</button>
       </div>
     </div>
 
@@ -578,6 +577,23 @@
     const urlBest = parseInt(urlParams.get('best') || '0', 10);
     const localBest = parseInt(localStorage.getItem('flappy_pikmi_best') || '0', 10);
     let bestScore = Math.max(urlBest, localBest);
+    if (tg && tg.CloudStorage && tg.CloudStorage.getItem) {
+      try {
+        tg.CloudStorage.getItem('flappy_pikmi_best', (err, val) => {
+          if (!err && val) {
+            const cloudBest = parseInt(val, 10);
+            if (!isNaN(cloudBest) && cloudBest > bestScore) {
+              bestScore = cloudBest;
+              updateLeaderboard(bestScore);
+              const bestEl = document.getElementById('best-score');
+              if (bestEl) bestEl.innerText = bestScore;
+            }
+          }
+        });
+      } catch (e) {
+        console.warn('CloudStorage getItem failed:', e);
+      }
+    }
 
     function escapeHtml(str) {
       if (!str) return '';
@@ -1043,14 +1059,6 @@
       particles = [];
       bird.reset();
 
-      const saveBtn = document.getElementById('btn-save-score');
-      if (saveBtn) {
-        saveBtn.dataset.saved = 'false';
-        saveBtn.disabled = false;
-        saveBtn.innerText = '💾 Зафиксировать рекорд в боте';
-        saveBtn.style.opacity = '1';
-      }
-
       document.getElementById('new-record-banner').style.display = 'none';
       document.getElementById('gameover-screen').classList.remove('active');
       document.getElementById('leaderboard-modal').classList.remove('active');
@@ -1068,6 +1076,15 @@
       if (score > bestScore) {
         bestScore = score;
         localStorage.setItem('flappy_pikmi_best', bestScore.toString());
+        if (tg && tg.CloudStorage && tg.CloudStorage.setItem) {
+          try {
+            tg.CloudStorage.setItem('flappy_pikmi_best', bestScore.toString(), (err) => {
+              if (err) console.warn('CloudStorage error:', err);
+            });
+          } catch (e) {
+            console.warn('CloudStorage exception:', e);
+          }
+        }
       }
 
       if (isNewBest) {
@@ -1088,14 +1105,6 @@
 
       document.getElementById('current-score').innerText = score;
       document.getElementById('best-score').innerText = bestScore;
-
-      const saveBtn = document.getElementById('btn-save-score');
-      if (saveBtn) {
-        saveBtn.dataset.saved = 'false';
-        saveBtn.disabled = false;
-        saveBtn.innerText = '💾 Зафиксировать рекорд в боте';
-        saveBtn.style.opacity = '1';
-      }
 
       // Small delay so player sees the collision before modal shows
       setTimeout(() => {
@@ -1154,46 +1163,6 @@
       if (e.target === document.getElementById('leaderboard-modal')) {
         document.getElementById('leaderboard-modal').classList.remove('active');
       }
-    });
-
-    document.getElementById('btn-save-score').addEventListener('click', (e) => {
-      e.stopPropagation();
-      const saveBtn = document.getElementById('btn-save-score');
-      if (saveBtn.dataset.saved === 'true') return;
-      saveBtn.dataset.saved = 'true';
-      saveBtn.disabled = true;
-      saveBtn.innerText = '✅ Сохраняем в боте...';
-      saveBtn.style.opacity = '0.7';
-
-      const finalScore = Math.max(score, bestScore || 0);
-      const botUser = urlParams.get('bot') || 'tonkalandia_bot';
-      const deepLink = `https://t.me/${botUser}?start=score_${finalScore}`;
-
-      // 1. Native sendData (active if opened via KeyboardButton)
-      if (tg && tg.sendData) {
-        try {
-          tg.sendData(JSON.stringify({ score: finalScore, best: bestScore }));
-        } catch (err) {
-          console.warn('sendData error:', err);
-        }
-      }
-
-      // 2. Deep-link fallback (active for Inline Buttons & standard browser)
-      if (tg && tg.openTelegramLink) {
-        try {
-          tg.openTelegramLink(deepLink);
-        } catch (err) {
-          console.warn('openTelegramLink error:', err);
-          window.location.href = deepLink;
-        }
-      } else {
-        window.location.href = deepLink;
-      }
-
-      // 3. Gracefully close WebApp so user returns directly to chat
-      setTimeout(() => {
-        if (tg && tg.close) tg.close();
-      }, 350);
     });
 
     // Start render loop
