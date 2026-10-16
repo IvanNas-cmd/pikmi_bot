@@ -10,7 +10,7 @@ ORGANIZERS_DATA = [
         "user_id": 858031778,
         "full_name": "Насенник Иван",
         "username": "@babushkn228",
-        "color": "Фиолетовый 🟣",
+        "color": "Синий 🔵",
     },
     {
         "user_id": 843584819,
@@ -24,11 +24,19 @@ ORGANIZERS_DATA = [
         "username": "@apemphasis",
         "color": "Красный 🔴",
     },
+    {
+        "user_id": 999002,
+        "full_name": "Громадская Алина",
+        "username": "@gromadskayaaaa",
+        "color": "Оранжевый 🟠",
+    },
 ]
+
+ORGANIZER_USERNAMES = {"babushkn228", "timtprod", "apemphasis", "gromadskayaaaa"}
 
 
 async def seed_organizers() -> None:
-    """Ensures that the 3 organizers are pre-registered with correct names and assigned colors."""
+    """Ensures that the 4 organizers are pre-registered with correct names and assigned colors."""
     async with aiosqlite.connect(DB_PATH) as db:
         for org in ORGANIZERS_DATA:
             cleaned_username = org["username"].strip().lstrip("@").lower()
@@ -123,6 +131,18 @@ async def init_db() -> None:
 
     # Automatically ensure organizers are in the list
     await seed_organizers()
+
+    # Migration: replace any remaining purple color with brown
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            UPDATE users 
+            SET color = 'Коричневый 🟤' 
+            WHERE (color LIKE '%фиолет%' OR color LIKE '%purple%' OR color LIKE '%🟣%')
+              AND LOWER(REPLACE(username, '@', '')) != 'babushkn228'
+            """
+        )
+        await db.commit()
 
 
 async def get_user(user_id: int, username: Optional[str] = None) -> Optional[Dict[str, Any]]:
@@ -472,7 +492,7 @@ async def get_top_scores(limit: int = 10) -> List[Dict[str, Any]]:
                 g.user_id,
                 COALESCE(u.full_name, 'Гость') as full_name,
                 COALESCE(u.username, '') as username,
-                COALESCE(u.color, '🟣') as color,
+                COALESCE(u.color, '🟤') as color,
                 MAX(g.score) as high_score
             FROM game_scores g
             LEFT JOIN users u ON g.user_id = u.user_id
@@ -484,5 +504,46 @@ async def get_top_scores(limit: int = 10) -> List[Dict[str, Any]]:
         ) as cursor:
             rows = await cursor.fetchall()
             return [dict(r) for r in rows]
+
+
+def is_organizer(username: Optional[str] = None, user_id: Optional[int] = None) -> bool:
+    """Checks if a given user is an organizer by username or numeric user ID."""
+    if username and username.strip().lstrip("@").lower() in ORGANIZER_USERNAMES:
+        return True
+    if user_id:
+        for org in ORGANIZERS_DATA:
+            if org["user_id"] == user_id:
+                return True
+    return False
+
+
+async def get_clan_members(color: str, exclude_user_id: Optional[int] = None) -> List[Dict[str, Any]]:
+    """
+    Returns all guests belonging to the given color clan.
+    Organizers are excluded so they do not appear in guest clan rosters.
+    """
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+
+        org_placeholders = ",".join("?" for _ in ORGANIZER_USERNAMES)
+        params: List[Any] = [color] + [u.lower() for u in ORGANIZER_USERNAMES]
+
+        query = f"""
+            SELECT user_id, full_name, username, color, created_at 
+            FROM users 
+            WHERE color = ? 
+              AND LOWER(REPLACE(username, '@', '')) NOT IN ({org_placeholders})
+        """
+
+        if exclude_user_id:
+            query += " AND user_id != ?"
+            params.append(exclude_user_id)
+
+        query += " ORDER BY created_at ASC"
+
+        async with db.execute(query, tuple(params)) as cursor:
+            rows = await cursor.fetchall()
+            return [dict(r) for r in rows]
+
 
 

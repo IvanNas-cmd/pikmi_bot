@@ -27,7 +27,7 @@ COLORS = [
     "Жёлтый 🟡",
     "Чёрный ⚫️",
     "Белый ⚪️",
-    "Фиолетовый 🟣",
+    "Коричневый 🟤",
     "Оранжевый 🟠",
 ]
 
@@ -75,6 +75,7 @@ def get_registered_user_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="🎮 Flappy Pikmi", callback_data="open_game")],
+            [InlineKeyboardButton(text="🛡 Мой клан", callback_data="my_clan")],
             [InlineKeyboardButton(text="🎵 Заказать трек", callback_data="order_song")],
         ]
     )
@@ -472,6 +473,7 @@ async def help_handler(message: Message) -> None:
         "**Доступные команды:**\n\n"
         "/start — Приветствие и регистрация\n"
         "/color — Узнать свой цвет (или зарегистрироваться)\n"
+        "/clan — Твой клан и список соклановцев\n"
         "/game — Играть в Flappy Pikmi\n"
         "/top — Таблица рекордов игры\n"
         "/music — Заказать трек на вечеринку\n"
@@ -482,6 +484,73 @@ async def help_handler(message: Message) -> None:
         "Помни: каждый участник получает цвет только один раз!",
         parse_mode="Markdown",
     )
+
+
+@router.message(Command("clan", "team"))
+@router.message(F.text.casefold().in_(["клан", "мой клан", "команда", "банда"]))
+async def clan_command_handler(message: Message) -> None:
+    user = await database.get_user(message.from_user.id, message.from_user.username)
+    if not user:
+        await message.answer(
+            "Ты ещё не прошёл(ла) распределение по цветам! Нажми /start, чтобы получить свой цвет.",
+            reply_markup=get_start_keyboard(),
+        )
+        return
+
+    text = await format_clan_message(user)
+    await message.answer(text, reply_markup=get_registered_user_keyboard(), parse_mode="Markdown")
+
+
+@router.callback_query(F.data == "my_clan")
+async def my_clan_callback(callback: CallbackQuery) -> None:
+    await callback.answer()
+    user = await database.get_user(callback.from_user.id, callback.from_user.username)
+    if not user:
+        await callback.message.answer(
+            "Ты ещё не прошёл(ла) распределение по цветам! Нажми /start, чтобы получить свой цвет.",
+            reply_markup=get_start_keyboard(),
+        )
+        return
+
+    text = await format_clan_message(user)
+    if callback.message:
+        await callback.message.answer(text, reply_markup=get_registered_user_keyboard(), parse_mode="Markdown")
+
+
+async def format_clan_message(user: dict) -> str:
+    user_color = user["color"]
+    is_org = database.is_organizer(username=user.get("username"), user_id=user.get("user_id"))
+
+    # Get fellow clan members (organizers are excluded)
+    members = await database.get_clan_members(user_color, exclude_user_id=user["user_id"])
+
+    if is_org:
+        lines = [
+            f"🛡 **Твой цвет аутфита: {user_color}** (Организатор 👑)\n",
+        ]
+        if not members:
+            lines.append("В твоём цвете пока нет обычных гостей.")
+        else:
+            lines.append("Гости твоего цвета:")
+            for m in members:
+                uname = f" ({m['username']})" if m.get("username") else ""
+                lines.append(f"• **{m['full_name']}**{uname}")
+        return "\n".join(lines)
+
+    lines = [
+        f"🛡 **Твой клан: {user_color}**\n",
+    ]
+    if not members:
+        lines.append(
+            "Пока в твоём клане никого нет кроме тебя! Скоро к тебе присоединятся другие гости."
+        )
+    else:
+        lines.append("Твои соклановцы:")
+        for m in members:
+            uname = f" ({m['username']})" if m.get("username") else ""
+            lines.append(f"• **{m['full_name']}**{uname}")
+
+    return "\n".join(lines)
 
 
 @router.message(F.text.casefold().in_(["цвет", "мой цвет", "рулетка"]))

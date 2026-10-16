@@ -544,13 +544,14 @@
       'yellow': { main: '#eab308', glow: '#fde047', name: 'Жёлтый 🟡' },
       'black': { main: '#334155', glow: '#94a3b8', name: 'Чёрный ⚫️', outline: '#cbd5e1' },
       'white': { main: '#f8fafc', glow: '#e2e8f0', name: 'Белый ⚪️', outline: '#64748b' },
+      'brown': { main: '#854d0e', glow: '#a16207', name: 'Коричневый 🟤' },
       'purple': { main: '#a855f7', glow: '#c084fc', name: 'Фиолетовый 🟣' },
       'orange': { main: '#f97316', glow: '#fb923c', name: 'Оранжевый 🟠' }
     };
 
     // Parse URL params for color, user details, and initial party leaderboard
     const urlParams = new URLSearchParams(window.location.search);
-    let rawColor = (urlParams.get('color') || 'purple').toLowerCase();
+    let rawColor = (urlParams.get('color') || 'blue').toLowerCase();
     
     if (rawColor.includes('красн') || rawColor.includes('red')) rawColor = 'red';
     else if (rawColor.includes('син') || rawColor.includes('blue')) rawColor = 'blue';
@@ -558,11 +559,12 @@
     else if (rawColor.includes('желт') || rawColor.includes('жёлт') || rawColor.includes('yellow')) rawColor = 'yellow';
     else if (rawColor.includes('черн') || rawColor.includes('чёрн') || rawColor.includes('black')) rawColor = 'black';
     else if (rawColor.includes('бел') || rawColor.includes('white')) rawColor = 'white';
-    else if (rawColor.includes('фиол') || rawColor.includes('purple')) rawColor = 'purple';
+    else if (rawColor.includes('коричн') || rawColor.includes('brown')) rawColor = 'brown';
+    else if (rawColor.includes('фиол') || rawColor.includes('purple')) rawColor = 'brown';
     else if (rawColor.includes('оранж') || rawColor.includes('orange')) rawColor = 'orange';
-    else rawColor = 'purple';
+    else rawColor = 'blue';
 
-    const currentPalette = COLOR_PALETTES[rawColor] || COLOR_PALETTES['purple'];
+    const currentPalette = COLOR_PALETTES[rawColor] || COLOR_PALETTES['brown'] || COLOR_PALETTES['blue'];
 
     // Update UI badge
     document.getElementById('badge-dot').style.backgroundColor = currentPalette.main;
@@ -605,7 +607,7 @@
       return {
         name: item.n || item.name || 'Гость',
         score: parseInt(item.s || item.score || 0, 10),
-        color: item.c || item.color || 'purple',
+        color: item.c || item.color || 'blue',
         isCurrent: isUser
       };
     });
@@ -651,7 +653,7 @@
       function buildRowHtml(entry, index) {
         const rank = index + 1;
         const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`;
-        const pal = COLOR_PALETTES[entry.color] || COLOR_PALETTES['purple'];
+        const pal = COLOR_PALETTES[entry.color] || COLOR_PALETTES['brown'] || COLOR_PALETTES['blue'];
         const isMe = entry.isCurrent;
         const nameLabel = isMe ? `${escapeHtml(entry.name)} (Ты)` : escapeHtml(entry.name);
         return `

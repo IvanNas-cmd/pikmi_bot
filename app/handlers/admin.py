@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 admin_router = Router()
 
 
-ORGANIZERS = {"babushkn228", "timtprod", "apemphasis"}
+ORGANIZERS = {"babushkn228", "timtprod", "apemphasis", "gromadskayaaaa"}
 
 
 def is_admin(user) -> bool:

@@ -27,6 +27,7 @@ COLOR_MAP = {
     "жёлтый": "yellow",
     "чёрный": "black",
     "белый": "white",
+    "коричневый": "brown",
     "фиолетовый": "purple",
     "оранжевый": "orange",
 }
@@ -38,11 +39,11 @@ def get_color_slug(color_text: str) -> str:
     for ru, en in COLOR_MAP.items():
         if ru in color_lower:
             return en
-    return "purple"
+    return "blue"
 
 
 async def build_game_keyboard(user_id: int, user: dict | None, bot=None) -> InlineKeyboardMarkup:
-    color_slug = get_color_slug(user["color"]) if user else "purple"
+    color_slug = get_color_slug(user["color"]) if user else "blue"
     user_name = quote(user["full_name"]) if user else "Guest"
 
     bot_username = "tonkalandia_bot"
@@ -117,7 +118,7 @@ async def game_command_handler(message: Message) -> None:
     user = await database.get_user(message.from_user.id, message.from_user.username)
     high_score = await database.get_user_high_score(message.from_user.id)
 
-    color_display = user["color"] if user else "Случайный 🟣"
+    color_display = user["color"] if user else "Случайный 🎲"
     keyboard = await build_game_keyboard(message.from_user.id, user, message.bot)
 
     text = (
@@ -135,7 +136,7 @@ async def open_game_callback(callback: CallbackQuery) -> None:
     await callback.answer()
     user = await database.get_user(callback.from_user.id, callback.from_user.username)
     high_score = await database.get_user_high_score(callback.from_user.id)
-    color_display = user["color"] if user else "Случайный 🟣"
+    color_display = user["color"] if user else "Случайный 🎲"
     keyboard = await build_game_keyboard(callback.from_user.id, user, callback.bot)
 
     text = (
@@ -211,7 +212,7 @@ async def format_leaderboard_text() -> str:
         score = player["high_score"]
         # Extract color emoji if present
         color_emoji = ""
-        for symbol in ["🔴", "🔵", "🟢", "🟡", "⚫️", "⚪️", "🟣", "🟠"]:
+        for symbol in ["🔴", "🔵", "🟢", "🟡", "⚫️", "⚪️", "🟤", "🟠"]:
             if symbol in player.get("color", ""):
                 color_emoji = f" {symbol}"
                 break
