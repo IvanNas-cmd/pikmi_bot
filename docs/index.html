@@ -316,6 +316,9 @@
       text-overflow: ellipsis;
       max-width: 135px;
     }
+    #leaderboard-modal .lb-name {
+      max-width: 185px;
+    }
     .lb-score {
       font-weight: 800;
       color: #f8fafc;
@@ -649,49 +652,68 @@
     }
 
     function mergeAndRenderLeaderboard() {
-      const map = new Map();
+      // Map keyed by normalized player identity to guarantee each person appears strictly once
+      const playerMap = new Map();
+
+      function getPlayerMapKey(name, uid, isMe) {
+        if (isMe) return 'me_' + (playerUid || 'current');
+        const cleanName = (name || '').toLowerCase().trim();
+        if (cleanName && cleanName !== 'гость' && cleanName !== 'guest') {
+          return 'name_' + cleanName;
+        }
+        if (uid) return 'uid_' + uid;
+        return 'anon_' + Math.random();
+      }
+
+      function addOrUpdatePlayer(name, score, color, isMe, uid) {
+        if (!name) name = 'Гость';
+        const key = getPlayerMapKey(name, uid, isMe);
+        const existing = playerMap.get(key);
+
+        if (existing) {
+          existing.score = Math.max(existing.score, score);
+          if (color && (!existing.color || existing.color === 'blue')) {
+            existing.color = color;
+          }
+          if (isMe) existing.isCurrent = true;
+        } else {
+          playerMap.set(key, {
+            name: name,
+            score: score,
+            color: color || 'blue',
+            isCurrent: Boolean(isMe)
+          });
+        }
+      }
 
       // 1. Initial pre-passed top scores from bot URL params
       if (Array.isArray(initialTopScores)) {
         initialTopScores.forEach(item => {
           const name = item.n || item.name || 'Гость';
-          const k = 'name_' + name.toLowerCase();
-          map.set(k, {
-            name: name,
-            score: parseInt(item.s || item.score || 0, 10),
-            color: item.c || item.color || 'blue',
-            isCurrent: Boolean(item.u || (playerName !== 'Гость' && name === playerName))
-          });
+          const score = parseInt(item.s || item.score || 0, 10);
+          const color = item.c || item.color || 'blue';
+          const isMe = Boolean(item.u || (playerName !== 'Гость' && name.toLowerCase().trim() === playerName.toLowerCase().trim()));
+          addOrUpdatePlayer(name, score, color, isMe, null);
         });
       }
 
       // 2. Live cloud tournament scores from all guests
-      Object.keys(cloudScores).forEach(key => {
-        const entry = cloudScores[key];
+      Object.keys(cloudScores).forEach(k => {
+        const entry = cloudScores[k];
         if (!entry || typeof entry.score !== 'number') return;
-        const isMe = (key === playerKey) || (playerUid && entry.uid === playerUid) || (entry.name === playerName && playerName !== 'Гость');
-        map.set(key, {
-          name: entry.name || 'Гость',
-          score: entry.score,
-          color: entry.color || 'blue',
-          isCurrent: isMe
-        });
+        const name = entry.name || 'Гость';
+        const score = parseInt(entry.score, 10);
+        const color = entry.color || 'blue';
+        const isMe = (k === playerKey) || 
+                     (playerUid && entry.uid === playerUid) || 
+                     (playerName !== 'Гость' && name.toLowerCase().trim() === playerName.toLowerCase().trim());
+        addOrUpdatePlayer(name, score, color, isMe, entry.uid);
       });
 
       // 3. Ensure current player is included with at least their personal best
-      const myEntry = Array.from(map.values()).find(e => e.isCurrent);
-      if (myEntry) {
-        myEntry.score = Math.max(myEntry.score, bestScore);
-      } else {
-        map.set(playerKey, {
-          name: playerName,
-          score: bestScore,
-          color: rawColor,
-          isCurrent: true
-        });
-      }
+      addOrUpdatePlayer(playerName, bestScore, rawColor, true, playerUid);
 
-      leaderboard = Array.from(map.values());
+      leaderboard = Array.from(playerMap.values());
       sortLeaderboard();
       renderLeaderboards();
     }
