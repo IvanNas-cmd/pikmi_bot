@@ -604,6 +604,9 @@
               mergeAndRenderLeaderboard();
               const bestEl = document.getElementById('best-score');
               if (bestEl) bestEl.innerText = bestScore;
+              if (bestScore > 0) syncScoreToCloud(bestScore);
+            } else if (bestScore > 0) {
+              syncScoreToCloud(bestScore);
             }
           }
         });
@@ -766,9 +769,13 @@
       }
     }
 
-    // Initial render and immediate background cloud sync
+    // Initial render, immediate background cloud sync, and automatic migration of past records
     mergeAndRenderLeaderboard();
-    fetchLiveLeaderboard();
+    fetchLiveLeaderboard().then(() => {
+      if (bestScore > 0) {
+        syncScoreToCloud(bestScore);
+      }
+    });
 
     function renderLeaderboards() {
       const rowsContainer = document.getElementById('leaderboard-rows');
