@@ -13,6 +13,7 @@ from aiogram.types import (
     WebAppInfo,
 )
 
+import aiohttp
 from app import database
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,35 @@ def get_color_slug(color_text: str) -> str:
     return "blue"
 
 
+TOURNAMENT_CLOUD_URL = "https://api.restful-api.dev/objects/ff808181a09d98f701a160678e4247d7"
+
+
+async def fetch_cloud_top_scores(limit: int = 10) -> list[dict]:
+    """Fetches real-time cloud scores from the tournament room, falling back to SQLite."""
+    try:
+        timeout = aiohttp.ClientTimeout(total=2.0)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(TOURNAMENT_CLOUD_URL) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    scores_dict = data.get("data", {}).get("scores", {})
+                    if scores_dict:
+                        items = list(scores_dict.values())
+                        items.sort(key=lambda x: int(x.get("score", 0)), reverse=True)
+                        result = []
+                        for it in items[:limit]:
+                            result.append({
+                                "full_name": it.get("name", "Гость"),
+                                "high_score": int(it.get("score", 0)),
+                                "color": it.get("color", "blue"),
+                                "username": "",
+                            })
+                        return result
+    except Exception as e:
+        logger.debug(f"Cloud top fetch failed, falling back to local db: {e}")
+    return await database.get_top_scores(limit=limit)
+
+
 async def build_game_keyboard(user_id: int, user: dict | None, bot=None) -> InlineKeyboardMarkup:
     color_slug = get_color_slug(user["color"]) if user else "blue"
     user_name = quote(user["full_name"]) if user else "Guest"
@@ -57,7 +87,7 @@ async def build_game_keyboard(user_id: int, user: dict | None, bot=None) -> Inli
             pass
 
     user_best = await database.get_user_high_score(user_id) if user_id else 0
-    top_scores = await database.get_top_scores(limit=10)
+    top_scores = await fetch_cloud_top_scores(limit=10)
     compact_top = [
         {
             "n": p["full_name"],
@@ -196,7 +226,7 @@ async def game_top_callback(callback: CallbackQuery) -> None:
 
 
 async def format_leaderboard_text() -> str:
-    top = await database.get_top_scores(limit=10)
+    top = await fetch_cloud_top_scores(limit=10)
     if not top:
         return (
             "**Таблица рекордов PAILETTE party**\n\n"

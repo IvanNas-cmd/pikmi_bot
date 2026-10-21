@@ -578,8 +578,18 @@
 
     // Player & Tournament state
     const rawNameParam = urlParams.get('name');
-    const playerName = (rawNameParam && rawNameParam !== 'Guest') ? decodeURIComponent(rawNameParam) : 'Гость';
-    const playerUid = urlParams.get('uid') || '';
+    let playerName = (rawNameParam && rawNameParam !== 'Guest') ? decodeURIComponent(rawNameParam) : 'Гость';
+    let playerUid = urlParams.get('uid') || '';
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+      const u = tg.initDataUnsafe.user;
+      if (!playerUid && u.id) playerUid = String(u.id);
+      if (playerName === 'Гость') {
+        const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ');
+        if (fullName) playerName = fullName;
+        else if (u.username) playerName = '@' + u.username;
+      }
+    }
+    const playerKey = playerUid ? ('u_' + playerUid) : ('p_' + encodeURIComponent(playerName.toLowerCase().trim()));
     const botUser = urlParams.get('bot') || 'tonkalandia_bot';
     const urlBest = parseInt(urlParams.get('best') || '0', 10);
     const localBest = parseInt(localStorage.getItem('flappy_pikmi_best') || '0', 10);
@@ -591,7 +601,7 @@
             const cloudBest = parseInt(val, 10);
             if (!isNaN(cloudBest) && cloudBest > bestScore) {
               bestScore = cloudBest;
-              updateLeaderboard(bestScore);
+              mergeAndRenderLeaderboard();
               const bestEl = document.getElementById('best-score');
               if (bestEl) bestEl.innerText = bestScore;
             }
@@ -612,51 +622,153 @@
         .replace(/'/g, '&#39;');
     }
 
-    // In-game leaderboard state
-    let leaderboard = [];
+    // ==========================================
+    // PAILETTE Party Realtime Cloud Tournament
+    // ==========================================
+    const TOURNAMENT_ENDPOINT = 'https://api.restful-api.dev/objects/ff808181a09d98f701a160678e4247d7';
+    let cloudScores = {};
+    let isSyncing = false;
+    let initialTopScores = [];
     try {
       const topParam = urlParams.get('top');
       if (topParam) {
-        leaderboard = JSON.parse(topParam);
+        initialTopScores = JSON.parse(topParam);
       }
     } catch (e) {
       console.warn('Не удалось распарсить топ из URL:', e);
     }
 
-    let hasCurrentPlayer = false;
-    leaderboard = leaderboard.map(item => {
-      const isUser = Boolean(item.u || (playerName !== 'Гость' && item.n === playerName));
-      if (isUser) hasCurrentPlayer = true;
-      return {
-        name: item.n || item.name || 'Гость',
-        score: parseInt(item.s || item.score || 0, 10),
-        color: item.c || item.color || 'blue',
-        isCurrent: isUser
-      };
-    });
-
-    if (!hasCurrentPlayer) {
-      leaderboard.push({
-        name: playerName,
-        score: bestScore,
-        color: rawColor,
-        isCurrent: true
-      });
-    }
+    // In-game leaderboard state
+    let leaderboard = [];
 
     function sortLeaderboard() {
       leaderboard.sort((a, b) => b.score - a.score);
     }
-    sortLeaderboard();
 
-    function updateLeaderboard(newScore) {
-      const me = leaderboard.find(e => e.isCurrent);
-      if (me) {
-        me.score = Math.max(me.score, newScore);
+    function mergeAndRenderLeaderboard() {
+      const map = new Map();
+
+      // 1. Initial pre-passed top scores from bot URL params
+      if (Array.isArray(initialTopScores)) {
+        initialTopScores.forEach(item => {
+          const name = item.n || item.name || 'Гость';
+          const k = 'name_' + name.toLowerCase();
+          map.set(k, {
+            name: name,
+            score: parseInt(item.s || item.score || 0, 10),
+            color: item.c || item.color || 'blue',
+            isCurrent: Boolean(item.u || (playerName !== 'Гость' && name === playerName))
+          });
+        });
       }
+
+      // 2. Live cloud tournament scores from all guests
+      Object.keys(cloudScores).forEach(key => {
+        const entry = cloudScores[key];
+        if (!entry || typeof entry.score !== 'number') return;
+        const isMe = (key === playerKey) || (playerUid && entry.uid === playerUid) || (entry.name === playerName && playerName !== 'Гость');
+        map.set(key, {
+          name: entry.name || 'Гость',
+          score: entry.score,
+          color: entry.color || 'blue',
+          isCurrent: isMe
+        });
+      });
+
+      // 3. Ensure current player is included with at least their personal best
+      const myEntry = Array.from(map.values()).find(e => e.isCurrent);
+      if (myEntry) {
+        myEntry.score = Math.max(myEntry.score, bestScore);
+      } else {
+        map.set(playerKey, {
+          name: playerName,
+          score: bestScore,
+          color: rawColor,
+          isCurrent: true
+        });
+      }
+
+      leaderboard = Array.from(map.values());
       sortLeaderboard();
       renderLeaderboards();
     }
+
+    // Asynchronously fetch latest scores from cloud
+    async function fetchLiveLeaderboard() {
+      try {
+        const res = await fetch(TOURNAMENT_ENDPOINT, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
+          cache: 'no-cache'
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json && json.data && json.data.scores) {
+          cloudScores = json.data.scores;
+          mergeAndRenderLeaderboard();
+        }
+      } catch (err) {
+        console.warn('Live leaderboard fetch error:', err);
+      }
+    }
+
+    // Save player's score to cloud (Read-Merge-Write with deduplication)
+    async function syncScoreToCloud(scoreToSave) {
+      if (scoreToSave <= 0 || isSyncing) return;
+      isSyncing = true;
+      try {
+        let existingScores = cloudScores || {};
+        try {
+          const res = await fetch(TOURNAMENT_ENDPOINT, { cache: 'no-cache' });
+          if (res.ok) {
+            const json = await res.json();
+            if (json && json.data && json.data.scores) {
+              existingScores = json.data.scores;
+            }
+          }
+        } catch (_) {}
+
+        const myCloudEntry = existingScores[playerKey];
+        if (myCloudEntry && typeof myCloudEntry.score === 'number' && myCloudEntry.score >= scoreToSave) {
+          cloudScores = existingScores;
+          mergeAndRenderLeaderboard();
+          return;
+        }
+
+        existingScores[playerKey] = {
+          uid: playerUid,
+          name: playerName,
+          score: scoreToSave,
+          color: rawColor,
+          updated_at: Date.now()
+        };
+
+        await fetch(TOURNAMENT_ENDPOINT, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            name: 'pailette_party_tournament_leaderboard',
+            data: {
+              scores: existingScores
+            }
+          })
+        });
+
+        cloudScores = existingScores;
+        mergeAndRenderLeaderboard();
+      } catch (err) {
+        console.warn('Sync score error:', err);
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    // Initial render and immediate background cloud sync
+    mergeAndRenderLeaderboard();
+    fetchLiveLeaderboard();
 
     function renderLeaderboards() {
       const rowsContainer = document.getElementById('leaderboard-rows');
@@ -1108,7 +1220,12 @@
       }
 
       // Update in-game leaderboard with current best score and re-render
-      updateLeaderboard(bestScore);
+      mergeAndRenderLeaderboard();
+
+      // Silently sync score to shared cloud tournament store
+      if (bestScore > 0) {
+        syncScoreToCloud(bestScore);
+      }
 
       document.getElementById('current-score').innerText = score;
       document.getElementById('best-score').innerText = bestScore;
@@ -1161,6 +1278,7 @@
 
     document.getElementById('btn-header-leaderboard').addEventListener('click', (e) => {
       e.stopPropagation();
+      fetchLiveLeaderboard();
       renderLeaderboards();
       document.getElementById('leaderboard-modal').classList.add('active');
     });
