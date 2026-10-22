@@ -50,9 +50,11 @@ TOURNAMENT_CLOUD_URL = "https://api.restful-api.dev/objects/ff808181a09d98f701a1
 async def fetch_cloud_top_scores(limit: int = 10) -> list[dict]:
     """Fetches real-time cloud scores from the tournament room, falling back to SQLite."""
     try:
-        timeout = aiohttp.ClientTimeout(total=2.0)
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            async with session.get(TOURNAMENT_CLOUD_URL) as resp:
+        timeout = aiohttp.ClientTimeout(total=3.0)
+        connector = aiohttp.TCPConnector(ssl=False)
+        headers = {"User-Agent": "Mozilla/5.0 (PikmiBot Leaderboard)"}
+        async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
+            async with session.get(TOURNAMENT_CLOUD_URL, headers=headers) as resp:
                 if resp.status == 200:
                     data = await resp.json()
                     scores_dict = data.get("data", {}).get("scores", {})
@@ -242,12 +244,29 @@ async def format_leaderboard_text() -> str:
         raw_uname = player.get("username", "")
         uname_display = f" (@{raw_uname.lstrip('@')})" if raw_uname else ""
         score = player["high_score"]
-        # Extract color emoji if present
+        # Extract color emoji if present (supports both English slugs and Russian strings)
+        color_raw = str(player.get("color", "")).lower()
         color_emoji = ""
-        for symbol in ["🔴", "🔵", "🟢", "🟡", "⚫️", "⚪️", "🟤", "🟠"]:
-            if symbol in player.get("color", ""):
-                color_emoji = f" {symbol}"
+        SLUG_TO_EMOJI = {
+            "black": "⚫️",
+            "white": "⚪️",
+            "blue": "🔵",
+            "red": "🔴",
+            "green": "🟢",
+            "yellow": "🟡",
+            "orange": "🟠",
+            "brown": "🟤",
+            "purple": "🟣",
+        }
+        for slug, emo in SLUG_TO_EMOJI.items():
+            if slug in color_raw:
+                color_emoji = f" {emo}"
                 break
+        if not color_emoji:
+            for symbol in ["🔴", "🔵", "🟢", "🟡", "⚫️", "⚪️", "🟤", "🟠", "🟣"]:
+                if symbol in color_raw:
+                    color_emoji = f" {symbol}"
+                    break
 
         lines.append(f"{medal} **{name}**{uname_display} — **{score}**{color_emoji}")
 

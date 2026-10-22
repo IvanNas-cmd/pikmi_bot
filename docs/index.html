@@ -424,10 +424,11 @@
         </div>
 
         <!-- Dynamic In-Game Results & Leaderboard Box -->
-        <div class="leaderboard-box">
+        <div class="leaderboard-box" id="gameover-leaderboard-box" style="cursor: pointer;" title="Нажми, чтобы открыть весь список">
           <div class="leaderboard-header">
             <div class="leaderboard-title">
               <span>🏆 Топ вечеринки</span>
+              <span style="font-size: 10px; opacity: 0.65; font-weight: 500; margin-left: 4px;">(все ↗)</span>
             </div>
             <div class="leaderboard-rank-pill" id="player-rank-pill">
               #1 в топе
@@ -439,6 +440,7 @@
         </div>
 
         <button class="btn btn-primary" id="btn-restart">🔄 Играть снова</button>
+        <button class="btn btn-secondary" id="btn-gameover-leaderboard" style="margin-top: 8px;">🏆 Вся таблица лидеров</button>
       </div>
     </div>
 
@@ -737,21 +739,32 @@
       }
     }
 
-    // Save player's score to cloud (Read-Merge-Write with deduplication)
+    // Save player's score to cloud (Read-Merge-Write with strict data-loss prevention)
     async function syncScoreToCloud(scoreToSave) {
       if (scoreToSave <= 0 || isSyncing) return;
       isSyncing = true;
       try {
-        let existingScores = cloudScores || {};
+        let existingScores = {};
+        let fetchSuccess = false;
         try {
           const res = await fetch(TOURNAMENT_ENDPOINT, { cache: 'no-cache' });
           if (res.ok) {
             const json = await res.json();
             if (json && json.data && json.data.scores) {
               existingScores = json.data.scores;
+              fetchSuccess = true;
             }
           }
         } catch (_) {}
+
+        // Always preserve all known players to prevent accidental overwrite on slow mobile network
+        existingScores = Object.assign({}, cloudScores, existingScores);
+
+        // Safeguard: if network failed and we have no records, do not wipe the cloud tournament!
+        if (!fetchSuccess && Object.keys(existingScores).length === 0 && Object.keys(cloudScores).length > 0) {
+          console.warn('Network issue fetching cloud scores, skipping overwrite');
+          return;
+        }
 
         const myCloudEntry = existingScores[playerKey];
         if (myCloudEntry && typeof myCloudEntry.score === 'number' && myCloudEntry.score >= scoreToSave) {
@@ -768,7 +781,7 @@
           updated_at: Date.now()
         };
 
-        await fetch(TOURNAMENT_ENDPOINT, {
+        const putRes = await fetch(TOURNAMENT_ENDPOINT, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -782,8 +795,10 @@
           })
         });
 
-        cloudScores = existingScores;
-        mergeAndRenderLeaderboard();
+        if (putRes.ok) {
+          cloudScores = existingScores;
+          mergeAndRenderLeaderboard();
+        }
       } catch (err) {
         console.warn('Sync score error:', err);
       } finally {
@@ -798,6 +813,9 @@
         syncScoreToCloud(bestScore);
       }
     });
+
+    // Background live sync interval: auto-refresh tournament leaderboard every 15 seconds
+    setInterval(fetchLiveLeaderboard, 15000);
 
     function renderLeaderboards() {
       const rowsContainer = document.getElementById('leaderboard-rows');
@@ -1251,9 +1269,11 @@
       // Update in-game leaderboard with current best score and re-render
       mergeAndRenderLeaderboard();
 
-      // Silently sync score to shared cloud tournament store
+      // Silently sync score to shared cloud tournament store or refresh live ranking
       if (bestScore > 0) {
         syncScoreToCloud(bestScore);
+      } else {
+        fetchLiveLeaderboard();
       }
 
       document.getElementById('current-score').innerText = score;
@@ -1305,12 +1325,32 @@
       resetToStart();
     });
 
-    document.getElementById('btn-header-leaderboard').addEventListener('click', (e) => {
-      e.stopPropagation();
+    function openFullLeaderboardModal() {
       fetchLiveLeaderboard();
       renderLeaderboards();
       document.getElementById('leaderboard-modal').classList.add('active');
+    }
+
+    document.getElementById('btn-header-leaderboard').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openFullLeaderboardModal();
     });
+
+    const goLeaderboardBtn = document.getElementById('btn-gameover-leaderboard');
+    if (goLeaderboardBtn) {
+      goLeaderboardBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openFullLeaderboardModal();
+      });
+    }
+
+    const goLeaderboardBox = document.getElementById('gameover-leaderboard-box');
+    if (goLeaderboardBox) {
+      goLeaderboardBox.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openFullLeaderboardModal();
+      });
+    }
 
     document.getElementById('btn-close-leaderboard').addEventListener('click', (e) => {
       e.stopPropagation();
