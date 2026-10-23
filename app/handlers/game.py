@@ -44,32 +44,37 @@ def get_color_slug(color_text: str) -> str:
     return "blue"
 
 
-TOURNAMENT_CLOUD_URL = "https://api.restful-api.dev/objects/ff808181a09d98f701a160678e4247d7"
+TOURNAMENT_CLOUD_URL = (
+    "https://firestore.googleapis.com/v1/projects/coffee-machine-app-b91b8/databases/(default)/documents/tournament"
+)
 
 
 async def fetch_cloud_top_scores(limit: int = 10) -> list[dict]:
-    """Fetches real-time cloud scores from the tournament room, falling back to SQLite."""
+    """Fetches real-time cloud scores from the Firestore tournament collection, falling back to SQLite."""
     try:
-        timeout = aiohttp.ClientTimeout(total=3.0)
+        timeout = aiohttp.ClientTimeout(total=3.5)
         connector = aiohttp.TCPConnector(ssl=False)
         headers = {"User-Agent": "Mozilla/5.0 (PikmiBot Leaderboard)"}
         async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
             async with session.get(TOURNAMENT_CLOUD_URL, headers=headers) as resp:
                 if resp.status == 200:
                     data = await resp.json()
-                    scores_dict = data.get("data", {}).get("scores", {})
-                    if scores_dict:
-                        items = list(scores_dict.values())
-                        items.sort(key=lambda x: int(x.get("score", 0)), reverse=True)
-                        result = []
-                        for it in items[:limit]:
-                            result.append({
-                                "full_name": it.get("name", "Гость"),
-                                "high_score": int(it.get("score", 0)),
-                                "color": it.get("color", "blue"),
+                    docs = data.get("documents", [])
+                    if docs:
+                        items = []
+                        for doc in docs:
+                            fields = doc.get("fields", {})
+                            name = fields.get("name", {}).get("stringValue", "Гость")
+                            score = int(fields.get("score", {}).get("integerValue", 0))
+                            color = fields.get("color", {}).get("stringValue", "blue")
+                            items.append({
+                                "full_name": name,
+                                "high_score": score,
+                                "color": color,
                                 "username": "",
                             })
-                        return result
+                        items.sort(key=lambda x: x["high_score"], reverse=True)
+                        return items[:limit]
     except Exception as e:
         logger.debug(f"Cloud top fetch failed, falling back to local db: {e}")
     return await database.get_top_scores(limit=limit)

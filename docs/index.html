@@ -631,9 +631,9 @@
     }
 
     // ==========================================
-    // PAILETTE Party Realtime Cloud Tournament
+    // PAILETTE Party Realtime Cloud Tournament (Firebase Firestore)
     // ==========================================
-    const TOURNAMENT_ENDPOINT = 'https://api.restful-api.dev/objects/ff808181a09d98f701a160678e4247d7';
+    const TOURNAMENT_ENDPOINT = 'https://firestore.googleapis.com/v1/projects/coffee-machine-app-b91b8/databases/(default)/documents/tournament';
     let cloudScores = {};
     let isSyncing = false;
     let initialTopScores = [];
@@ -699,7 +699,7 @@
         });
       }
 
-      // 2. Live cloud tournament scores from all guests
+      // 2. Live cloud tournament scores from Firestore
       Object.keys(cloudScores).forEach(k => {
         const entry = cloudScores[k];
         if (!entry || typeof entry.score !== 'number') return;
@@ -720,7 +720,7 @@
       renderLeaderboards();
     }
 
-    // Asynchronously fetch latest scores from cloud
+    // Asynchronously fetch latest scores from Firestore
     async function fetchLiveLeaderboard() {
       try {
         const res = await fetch(TOURNAMENT_ENDPOINT, {
@@ -730,8 +730,22 @@
         });
         if (!res.ok) return;
         const json = await res.json();
-        if (json && json.data && json.data.scores) {
-          cloudScores = json.data.scores;
+        if (json && Array.isArray(json.documents)) {
+          const nextScores = {};
+          json.documents.forEach(doc => {
+            const fields = doc.fields || {};
+            const pathParts = (doc.name || '').split('/');
+            const docId = pathParts[pathParts.length - 1];
+            if (docId && fields.score) {
+              nextScores[docId] = {
+                name: fields.name ? fields.name.stringValue : 'Гость',
+                score: parseInt(fields.score.integerValue || '0', 10),
+                color: fields.color ? fields.color.stringValue : 'blue',
+                uid: docId.replace('u_', '')
+              };
+            }
+          });
+          cloudScores = nextScores;
           mergeAndRenderLeaderboard();
         }
       } catch (err) {
@@ -739,64 +753,42 @@
       }
     }
 
-    // Save player's score to cloud (Read-Merge-Write with strict data-loss prevention)
+    // Save player's score to Firestore (Atomic PATCH per player)
     async function syncScoreToCloud(scoreToSave) {
       if (scoreToSave <= 0 || isSyncing) return;
       isSyncing = true;
       try {
-        let existingScores = {};
-        let fetchSuccess = false;
-        try {
-          const res = await fetch(TOURNAMENT_ENDPOINT, { cache: 'no-cache' });
-          if (res.ok) {
-            const json = await res.json();
-            if (json && json.data && json.data.scores) {
-              existingScores = json.data.scores;
-              fetchSuccess = true;
-            }
-          }
-        } catch (_) {}
-
-        // Always preserve all known players to prevent accidental overwrite on slow mobile network
-        existingScores = Object.assign({}, cloudScores, existingScores);
-
-        // Safeguard: if network failed and we have no records, do not wipe the cloud tournament!
-        if (!fetchSuccess && Object.keys(existingScores).length === 0 && Object.keys(cloudScores).length > 0) {
-          console.warn('Network issue fetching cloud scores, skipping overwrite');
-          return;
-        }
-
-        const myCloudEntry = existingScores[playerKey];
+        const myCloudEntry = cloudScores[playerKey];
         if (myCloudEntry && typeof myCloudEntry.score === 'number' && myCloudEntry.score >= scoreToSave) {
-          cloudScores = existingScores;
           mergeAndRenderLeaderboard();
           return;
         }
 
-        existingScores[playerKey] = {
-          uid: playerUid,
-          name: playerName,
-          score: scoreToSave,
-          color: rawColor,
-          updated_at: Date.now()
+        const docUrl = TOURNAMENT_ENDPOINT + '/' + encodeURIComponent(playerKey);
+        const body = {
+          fields: {
+            name: { stringValue: playerName },
+            score: { integerValue: String(scoreToSave) },
+            color: { stringValue: rawColor }
+          }
         };
 
-        const putRes = await fetch(TOURNAMENT_ENDPOINT, {
-          method: 'PUT',
+        const patchRes = await fetch(docUrl, {
+          method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json'
           },
-          body: JSON.stringify({
-            name: 'pailette_party_tournament_leaderboard',
-            data: {
-              scores: existingScores
-            }
-          })
+          body: JSON.stringify(body)
         });
 
-        if (putRes.ok) {
-          cloudScores = existingScores;
+        if (patchRes.ok) {
+          cloudScores[playerKey] = {
+            name: playerName,
+            score: scoreToSave,
+            color: rawColor,
+            uid: playerUid
+          };
           mergeAndRenderLeaderboard();
         }
       } catch (err) {
@@ -814,8 +806,8 @@
       }
     });
 
-    // Background live sync interval: auto-refresh tournament leaderboard every 15 seconds
-    setInterval(fetchLiveLeaderboard, 15000);
+    // Background live sync interval: auto-refresh tournament leaderboard every 30 seconds
+    setInterval(fetchLiveLeaderboard, 30000);
 
     function renderLeaderboards() {
       const rowsContainer = document.getElementById('leaderboard-rows');
